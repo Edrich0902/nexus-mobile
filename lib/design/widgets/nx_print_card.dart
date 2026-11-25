@@ -15,7 +15,7 @@ import 'package:nexus_mobile/design/widgets/nx_media.dart';
 import 'package:nexus_mobile/design/widgets/nx_motion.dart';
 
 /// How artwork sits on the colour panel (web `PrintArtMode`).
-enum PrintArt { multiply, cutout, cover, photo }
+enum PrintArt { multiply, cutout, cover, photo, label }
 
 enum PrintTone { busy, quiet, error }
 
@@ -102,15 +102,18 @@ class NxPrintCard extends ConsumerWidget {
 
     Widget art() {
       if (!hasArt) return Center(child: Icon(print.icon, size: 34, color: panelInk.withValues(alpha: .7)));
+      final coverFit = print.artMode == PrintArt.photo || print.artMode == PrintArt.label;
       final image = NxImage(
         media: print.media,
         url: print.src,
-        fit: print.artMode == PrintArt.photo ? BoxFit.cover : BoxFit.contain,
+        fit: coverFit ? BoxFit.cover : BoxFit.contain,
         background: Colors.transparent,
         fallbackIcon: print.icon,
       );
       return switch (print.artMode) {
         PrintArt.photo => image,
+        // Full-bleed cover — original photo fills the art strip, no extra zoom.
+        PrintArt.label => image,
         PrintArt.multiply => Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: ColorFiltered(colorFilter: ColorFilter.mode(panel, BlendMode.multiply), child: image),
@@ -150,29 +153,36 @@ class NxPrintCard extends ConsumerWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Panel colour lives only in this clipped column — never the body.
             SizedBox(
               width: 120,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ColoredBox(color: panel),
-                  art(),
-                  if (print.favourite)
-                    Positioned(
-                      left: 10,
-                      top: 10,
-                      child: Container(
-                        width: 26,
-                        height: 26,
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: c.amb.withValues(alpha: .72)),
-                        child: Icon(LucideIcons.heart, size: 14, color: c.acc, semanticLabel: 'Favourite'),
-                      ),
-                    ),
-                ],
+              child: ClipRect(
+                child: RepaintBoundary(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ColoredBox(color: panel),
+                      art(),
+                      if (print.favourite)
+                        Positioned(
+                          left: 10,
+                          top: 10,
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: c.amb.withValues(alpha: .72)),
+                            child: Icon(LucideIcons.heart, size: 14, color: c.acc, semanticLabel: 'Favourite'),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
               ),
             ),
             Expanded(
-              child: Padding(
+              child: ColoredBox(
+                color: c.surface,
+                child: Padding(
                 padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -333,6 +343,7 @@ class NxPrintCard extends ConsumerWidget {
                       ),
                     ),
                   ],
+                ),
                 ),
               ),
             ),
