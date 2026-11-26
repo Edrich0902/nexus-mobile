@@ -98,6 +98,9 @@ class SpotifyApi {
   Future<List<Json>> top(String type, {String range = 'medium_term'}) async =>
       asJsonList(await _api.get('$_b/top/$type', query: {'time_range': range}));
   Future<Json> taste() async => asJson(await _api.get('$_b/taste'));
+
+  Future<Json> stats([String range = '30d']) async =>
+      asJson(await _api.get('$_b/stats', query: {'range': range}));
   Future<List<Json>> suggestions() async => asJson(await _api.get('$_b/suggestions')).list('items');
   Future<Json> heartbeat(Json payload) async => asJson(await _api.post('$_b/listening/heartbeat', data: payload));
   Future<Json> listeningProfile() async => asJson(await _api.get('$_b/listening/profile'));

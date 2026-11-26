@@ -92,6 +92,10 @@ final recentlyPlayedProvider = FutureProvider.autoDispose<List<Json>>(
   (ref) => ref.watch(spotifyApiProvider).recentlyPlayed(),
 );
 
+final spotifyStatsProvider = FutureProvider.autoDispose.family<Json, String>(
+  (ref, range) => ref.watch(spotifyApiProvider).stats(range),
+);
+
 final spotifyPlaylistsProvider = FutureProvider.autoDispose<List<Json>>(
   (ref) => ref.watch(spotifyApiProvider).playlists(),
 );
@@ -129,6 +133,7 @@ final playlistProvider = FutureProvider.autoDispose.family<Json, String>(
 void refreshListening(WidgetRef ref) => ref
   ..invalidate(spotifyStatusProvider)
   ..invalidate(spotifyTasteProvider)
+  ..invalidate(spotifyStatsProvider)
   ..invalidate(recentlyPlayedProvider)
   ..invalidate(spotifyPlaylistsProvider)
   ..invalidate(spotifySuggestionsProvider);
