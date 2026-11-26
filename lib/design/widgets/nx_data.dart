@@ -261,13 +261,31 @@ class NxRankRow extends StatelessWidget {
 }
 
 /// Activity bars (web NxHourBars). Defaults to 24-hour ticks; pass [ticks]
-/// (one per bar) for dayparts or weekdays.
-class NxHourBars extends StatelessWidget {
-  const new(this.values, {this.height = 72, this.ticks, super.key});
+/// (one per bar) for dayparts or weekdays. Tap any bar to inspect [details].
+class NxHourBars extends StatefulWidget {
+  const new(
+    this.values, {
+    this.height = 72,
+    this.ticks,
+    this.details,
+    this.showValues = false,
+    this.valueSuffix = '',
+    super.key,
+  });
 
   final List<num> values;
   final double height;
   final List<String>? ticks;
+  final List<String>? details;
+  final bool showValues;
+  final String valueSuffix;
+
+  @override
+  State<NxHourBars> createState() => _NxHourBarsState();
+}
+
+class _NxHourBarsState extends State<NxHourBars> {
+  int? _selected;
 
   @override
   Widget build(BuildContext context) {
@@ -276,27 +294,69 @@ class NxHourBars extends StatelessWidget {
     // tear-off's (num, num) => num then fails the runtime (int, int) => int check.
     var max = 0.0;
     var peak = -1;
-    for (var i = 0; i < values.length; i++) {
-      if (values[i] > max) {
-        max = values[i].toDouble();
+    for (var i = 0; i < widget.values.length; i++) {
+      if (widget.values[i] > max) {
+        max = widget.values[i].toDouble();
         peak = i;
       }
     }
+    final active = (_selected != null && _selected! < widget.values.length)
+        ? _selected
+        : (peak >= 0 ? peak : null);
+    final readout = switch (active) {
+      final int i when widget.details != null && i < widget.details!.length => widget.details![i],
+      final int i when widget.ticks != null && widget.ticks!.length == widget.values.length =>
+        '${widget.ticks![i]}: ${widget.values[i]}${widget.valueSuffix}',
+      final int i => '${widget.values[i]}${widget.valueSuffix}',
+      null => null,
+    };
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (readout != null) ...[
+          Text(readout, style: NxText.mono(size: 12, color: c.ink2)),
+          const SizedBox(height: 10),
+        ],
         SizedBox(
-          height: height,
+          height: widget.height,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (var i = 0; i < values.length; i++)
+              for (var i = 0; i < widget.values.length; i++)
                 Expanded(
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 1),
-                    height: max == 0 ? 2 : math.max(2, height * values[i] / max),
-                    decoration: BoxDecoration(
-                      color: i == peak ? c.acc : c.tint2,
-                      borderRadius: BorderRadius.circular(2),
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _selected = _selected == i ? null : i),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        if (widget.showValues && widget.values[i] > 0) ...[
+                          Text(
+                            '${widget.values[i]}${widget.valueSuffix}',
+                            style: NxText.mono(size: 10, color: c.ink3),
+                            maxLines: 1,
+                            overflow: TextOverflow.clip,
+                          ),
+                          const SizedBox(height: 4),
+                        ],
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          margin: const EdgeInsets.symmetric(horizontal: 1),
+                          height: max == 0
+                              ? 2
+                              : math.max(
+                                  2,
+                                  (widget.height - (widget.showValues ? 18 : 0)) * widget.values[i] / max,
+                                ),
+                          decoration: BoxDecoration(
+                            color: (i == active || i == peak) && widget.values[i] > 0
+                                ? c.acc
+                                : c.tint2.withValues(alpha: active != null && active != i ? .45 : 1),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -304,7 +364,7 @@ class NxHourBars extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        if (ticks case final labels?)
+        if (widget.ticks case final labels?)
           Row(
             children: [
               for (var i = 0; i < labels.length; i++)
@@ -315,7 +375,7 @@ class NxHourBars extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.fade,
                     softWrap: false,
-                    style: NxText.mono(size: 10, color: i == peak ? c.ink : c.ink3),
+                    style: NxText.mono(size: 10, color: i == active ? c.ink : c.ink3),
                   ),
                 ),
             ],
