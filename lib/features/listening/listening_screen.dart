@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -109,9 +110,16 @@ class ListeningScreen extends ConsumerWidget {
 
     return ArtAmbient(
       url: hero?.art,
-      child: NxPage(
-        onRefresh: () => _refresh(ref),
+      child: Stack(
         children: [
+          Positioned.fill(
+            child: IgnorePointer(
+              child: _AuroraBackdrop(active: (hero?.live ?? false) && player.isPlaying),
+            ),
+          ),
+          NxPage(
+            onRefresh: () => _refresh(ref),
+            children: [
           NxStage(
             live: (hero?.live ?? false) && player.isPlaying,
             eyebrow: hero == null
@@ -134,9 +142,11 @@ class ListeningScreen extends ConsumerWidget {
             NxPanel(child: TrackCharacter(player: player)),
           ],
           const SizedBox(height: 22),
-          CollectionFields(
-            section: SectionKey.listening,
-            fields: [
+          _RevealIn(
+            delayMs: 60,
+            child: CollectionFields(
+              section: SectionKey.listening,
+              fields: [
               CollectionField(
                 key: 'plays',
                 label: 'Plays this week',
@@ -176,6 +186,7 @@ class ListeningScreen extends ConsumerWidget {
                 span: 2,
               ),
             ],
+            ),
           ),
           const SizedBox(height: 22),
           const ListeningNav(value: '/spotify'),
@@ -205,9 +216,12 @@ class ListeningScreen extends ConsumerWidget {
           else if (recent.isEmpty)
             Text('No recent plays yet. Listen on Spotify, then sync.', style: NxText.muted(context, size: 14))
           else
-            TrackList(
-              tracks: [for (final r in recent) r.obj('track')!],
-              meta: (i, _) => relativeTime(DateTime.tryParse(recent[i].text('played_at'))),
+            _RevealIn(
+              delayMs: 120,
+              child: TrackList(
+                tracks: [for (final r in recent) r.obj('track')!],
+                meta: (i, _) => relativeTime(DateTime.tryParse(recent[i].text('played_at'))),
+              ),
             ),
           NxSectionHeader(
             'Playlists',
@@ -224,26 +238,32 @@ class ListeningScreen extends ConsumerWidget {
           else if (playlists.value?.isEmpty ?? true)
             Text('No playlists synced yet.', style: NxText.muted(context, size: 14))
           else
-            NxGrid(
-              children: [
-                for (final p in playlists.value!)
-                  NxCoverCard(
-                    title: p.text('name'),
-                    subtitle: plural(p.integer('item_count') ?? 0, 'track'),
-                    url: p.str('image_url'),
-                    fallbackIcon: LucideIcons.listMusic,
-                    onTap: () => context.push('/spotify/playlists/${p.text('id')}'),
-                  ),
-              ],
+            _RevealIn(
+              delayMs: 180,
+              child: NxGrid(
+                children: [
+                  for (final p in playlists.value!)
+                    NxCoverCard(
+                      title: p.text('name'),
+                      subtitle: plural(p.integer('item_count') ?? 0, 'track'),
+                      url: p.str('image_url'),
+                      fallbackIcon: LucideIcons.listMusic,
+                      onTap: () => context.push('/spotify/playlists/${p.text('id')}'),
+                    ),
+                ],
+              ),
             ),
           const NxSectionHeader('On repeat'),
           if (onRepeat.isEmpty)
             Text('Play a track a few times this week and it lands here.', style: NxText.muted(context, size: 14))
           else
-            TrackList(
-              tracks: [for (final r in onRepeat) r.obj('track') ?? const {}],
-              numbered: true,
-              meta: (i, _) => plural(onRepeat[i].integer('play_count') ?? 0, 'play'),
+            _RevealIn(
+              delayMs: 220,
+              child: TrackList(
+                tracks: [for (final r in onRepeat) r.obj('track') ?? const {}],
+                numbered: true,
+                meta: (i, _) => plural(onRepeat[i].integer('play_count') ?? 0, 'play'),
+              ),
             ),
           const NxSectionHeader('For you'),
           if (genres.isNotEmpty) ...[
@@ -253,12 +273,141 @@ class ListeningScreen extends ConsumerWidget {
           if (suggestions.isEmpty)
             Text('Suggestions appear once recent and top tracks sync.', style: NxText.muted(context, size: 14))
           else
-            TrackList(
-              tracks: [for (final s in suggestions.take(6)) s.obj('track') ?? const {}],
-              meta: (i, _) => suggestions[i].str('reason'),
+            _RevealIn(
+              delayMs: 260,
+              child: TrackList(
+                tracks: [for (final s in suggestions.take(6)) s.obj('track') ?? const {}],
+                meta: (i, _) => suggestions[i].str('reason'),
+              ),
             ),
+            ],
+          ),
         ],
       ),
+    );
+  }
+}
+
+class _RevealIn extends StatefulWidget {
+  const new({required this.child, this.delayMs = 0});
+
+  final Widget child;
+  final int delayMs;
+
+  @override
+  State<_RevealIn> createState() => _RevealInState();
+}
+
+class _RevealInState extends State<_RevealIn> {
+  bool _shown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.delayMs == 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _shown = true);
+      });
+    } else {
+      Future<void>.delayed(Duration(milliseconds: widget.delayMs), () {
+        if (mounted) setState(() => _shown = true);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    return AnimatedOpacity(
+      opacity: _shown ? 1 : 0,
+      duration: const Duration(milliseconds: 500),
+      curve: Curves.easeOutCubic,
+      child: AnimatedSlide(
+        offset: _shown ? Offset.zero : const Offset(0, 0.05),
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+class _AuroraBackdrop extends StatefulWidget {
+  const new({required this.active});
+
+  final bool active;
+
+  @override
+  State<_AuroraBackdrop> createState() => _AuroraBackdropState();
+}
+
+class _AuroraBackdropState extends State<_AuroraBackdrop> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 14),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.active) _ctrl.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _AuroraBackdrop old) {
+    super.didUpdateWidget(old);
+    if (widget.active == old.active) return;
+    if (widget.active) {
+      _ctrl.repeat(reverse: true);
+    } else {
+      _ctrl.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.nx;
+    if (MediaQuery.disableAnimationsOf(context)) return const SizedBox.shrink();
+
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final t = _ctrl.value;
+        final dx = math.sin(t * math.pi) * 0.25;
+        final dy = math.cos(t * math.pi) * 0.16;
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0.55 - dx, -0.55 + dy),
+                    radius: 0.95,
+                    colors: [c.acc.withValues(alpha: .28), c.acc.withValues(alpha: 0)],
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(-0.55 + dx, -0.15 - dy),
+                    radius: 1.05,
+                    colors: [c.amb2.withValues(alpha: .42), c.amb2.withValues(alpha: 0)],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

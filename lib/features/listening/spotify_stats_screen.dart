@@ -202,38 +202,41 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
     Widget empty(String text) => Text(text, style: NxText.muted(context, size: 14));
 
     return [
-      CollectionFields(
-        section: SectionKey.listening,
-        fields: [
-          CollectionField(
-            key: 'minutes',
-            label: 'Minutes played',
-            value: '${s?.integer('minutes_played') ?? '—'}',
-            sub: s == null ? null : '${s.number('hours_played') ?? 0} hr · ${s.number('daily_avg_minutes') ?? 0} min/day',
-            span: 2,
-          ),
-          CollectionField(
-            key: 'plays',
-            label: 'Plays',
-            value: '${s?.integer('plays') ?? '—'}',
-            sub: s == null ? null : '${s.integer('unique_tracks') ?? 0} tracks · ${s.integer('unique_artists') ?? 0} artists',
-            variant: FieldVariant.tint,
-          ),
-          CollectionField(
-            key: 'streak',
-            label: 'Active days',
-            value: '${s?.integer('active_days') ?? '—'}',
-            sub: s == null ? null : '${s.integer('current_streak_days') ?? 0}d streak · ${s.integer('longest_streak_days') ?? 0}d best',
-            variant: FieldVariant.tint,
-          ),
-          CollectionField(
-            key: 'genre',
-            label: 'Top genre',
-            title: s?.str('top_genre') == null ? '—' : capitalise(s!.str('top_genre')),
-            variant: FieldVariant.outline,
-            span: 2,
-          ),
-        ],
+      _StatsReveal(
+        delayMs: 40,
+        child: CollectionFields(
+          section: SectionKey.listening,
+          fields: [
+            CollectionField(
+              key: 'minutes',
+              label: 'Minutes played',
+              value: '${s?.integer('minutes_played') ?? '—'}',
+              sub: s == null ? null : '${s.number('hours_played') ?? 0} hr · ${s.number('daily_avg_minutes') ?? 0} min/day',
+              span: 2,
+            ),
+            CollectionField(
+              key: 'plays',
+              label: 'Plays',
+              value: '${s?.integer('plays') ?? '—'}',
+              sub: s == null ? null : '${s.integer('unique_tracks') ?? 0} tracks · ${s.integer('unique_artists') ?? 0} artists',
+              variant: FieldVariant.tint,
+            ),
+            CollectionField(
+              key: 'streak',
+              label: 'Active days',
+              value: '${s?.integer('active_days') ?? '—'}',
+              sub: s == null ? null : '${s.integer('current_streak_days') ?? 0}d streak · ${s.integer('longest_streak_days') ?? 0}d best',
+              variant: FieldVariant.tint,
+            ),
+            CollectionField(
+              key: 'genre',
+              label: 'Top genre',
+              title: s?.str('top_genre') == null ? '—' : capitalise(s!.str('top_genre')),
+              variant: FieldVariant.outline,
+              span: 2,
+            ),
+          ],
+        ),
       ),
       const SizedBox(height: 22),
       NxPillNav<String>(expand: true, items: _ranges, value: _range, onChanged: (v) => setState(() => _range = v)),
@@ -803,12 +806,15 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Center(
-                    child: SizedBox(
-                      width: 184,
-                      height: 170,
-                      child: CustomPaint(
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0.25, end: 1),
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 700),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, progress, _) => CustomPaint(
                         painter: _RadarPainter(
-                          values: [for (final t in dna) t.value],
+                          values: [for (final t in dna) t.value * progress],
                           labels: [
                             for (final t in dna)
                               switch (t.label) {
@@ -872,6 +878,44 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
   }
 }
 
+class _StatsReveal extends StatefulWidget {
+  const new({required this.child, this.delayMs = 0});
+
+  final Widget child;
+  final int delayMs;
+
+  @override
+  State<_StatsReveal> createState() => _StatsRevealState();
+}
+
+class _StatsRevealState extends State<_StatsReveal> {
+  bool _shown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(Duration(milliseconds: widget.delayMs), () {
+      if (mounted) setState(() => _shown = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return widget.child;
+    return AnimatedOpacity(
+      opacity: _shown ? 1 : 0,
+      duration: const Duration(milliseconds: 480),
+      curve: Curves.easeOutCubic,
+      child: AnimatedSlide(
+        offset: _shown ? Offset.zero : const Offset(0, 0.05),
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.easeOutCubic,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
 class _SegmentedBar extends StatelessWidget {
   const new(this.segments);
 
@@ -883,16 +927,25 @@ class _SegmentedBar extends StatelessWidget {
       borderRadius: BorderRadius.circular(999),
       child: SizedBox(
         height: 12,
-        child: Row(
-          children: [
-            for (var i = 0; i < segments.length; i++) ...[
-              if (i > 0) const SizedBox(width: 2),
-              Expanded(
-                flex: segments[i].$1,
-                child: ColoredBox(color: segments[i].$2, child: const SizedBox.expand()),
-              ),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 650),
+          curve: Curves.easeOutCubic,
+          builder: (context, progress, child) => Align(
+            alignment: Alignment.centerLeft,
+            child: FractionallySizedBox(widthFactor: progress, child: child),
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < segments.length; i++) ...[
+                if (i > 0) const SizedBox(width: 2),
+                Expanded(
+                  flex: segments[i].$1,
+                  child: ColoredBox(color: segments[i].$2, child: const SizedBox.expand()),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
