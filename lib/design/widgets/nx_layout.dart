@@ -28,9 +28,9 @@ const pagePad = 20.0;
 /// Sections stagger in when the page opens; ones built later (scrolled to,
 /// or arriving with data after the opening beat) just appear.
 class NxPage extends StatefulWidget {
-  const new({required this.children, this.onRefresh, this.controller, this.padTop = 8, super.key}) : slivers = null;
+  const new({required this.children, this.onRefresh, this.controller, this.padTop = 8, this.transparent = false, super.key}) : slivers = null;
 
-  const new slivers({required List<Widget> this.slivers, this.onRefresh, this.controller, this.padTop = 8, super.key})
+  const new slivers({required List<Widget> this.slivers, this.onRefresh, this.controller, this.padTop = 8, this.transparent = false, super.key})
     : children = const [];
 
   final List<Widget> children;
@@ -38,6 +38,7 @@ class NxPage extends StatefulWidget {
   final Future<void> Function()? onRefresh;
   final ScrollController? controller;
   final double padTop;
+  final bool transparent;
 
   @override
   State<NxPage> createState() => _NxPageState();
@@ -85,7 +86,7 @@ class _NxPageState extends State<NxPage> {
         },
         edgeOffset: top - widget.padTop,
         color: context.nx.acc,
-        backgroundColor: context.nx.surface2,
+        backgroundColor: widget.transparent ? Colors.transparent : context.nx.surface2,
         child: scroll,
       );
     }

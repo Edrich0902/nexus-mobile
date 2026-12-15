@@ -806,7 +806,10 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Center(
-                    child: TweenAnimationBuilder<double>(
+                    child: SizedBox(
+                      width: 256,
+                      height: 236,
+                      child: TweenAnimationBuilder<double>(
                       tween: Tween(begin: 0.25, end: 1),
                       duration: MediaQuery.disableAnimationsOf(context)
                           ? Duration.zero
@@ -832,6 +835,7 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                           labelColor: c.ink3,
                         ),
                       ),
+                    ),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -1001,7 +1005,7 @@ class _RadarPainter extends CustomPainter {
 
       final lp = Offset(center.dx + math.cos(a) * (radius + 14), center.dy + math.sin(a) * (radius + 14));
       final tp = TextPainter(
-        text: TextSpan(text: labels[i], style: NxText.mono(size: 9, color: labelColor)),
+        text: TextSpan(text: labels[i], style: NxText.mono(size: 10.5, color: labelColor)),
         textDirection: TextDirection.ltr,
       );
       tp.layout();

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -110,14 +111,39 @@ class ListeningScreen extends ConsumerWidget {
 
     return ArtAmbient(
       url: hero?.art,
-      child: Stack(
-        children: [
-          Positioned.fill(
+      child: ColoredBox(
+        color: c.surface2,
+        child: Stack(
+          children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 380,
             child: IgnorePointer(
-              child: _AuroraBackdrop(active: (hero?.live ?? false) && player.isPlaying),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _AuroraBackdrop(
+                    active: (hero?.live ?? false) && player.isPlaying,
+                    artUrl: hero?.art,
+                  ),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Colors.transparent, c.surface2.withValues(alpha: 0.55), c.surface2],
+                        stops: const [0.0, 0.6, 1.0],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           NxPage(
+            transparent: true,
             onRefresh: () => _refresh(ref),
             children: [
           NxStage(
@@ -283,6 +309,7 @@ class ListeningScreen extends ConsumerWidget {
             ],
           ),
         ],
+        ),
       ),
     );
   }
@@ -333,9 +360,10 @@ class _RevealInState extends State<_RevealIn> {
 }
 
 class _AuroraBackdrop extends StatefulWidget {
-  const new({required this.active});
+  const new({required this.active, this.artUrl});
 
   final bool active;
+  final String? artUrl;
 
   @override
   State<_AuroraBackdrop> createState() => _AuroraBackdropState();
@@ -382,14 +410,31 @@ class _AuroraBackdropState extends State<_AuroraBackdrop> with SingleTickerProvi
         final dx = math.sin(t * math.pi) * 0.25;
         final dy = math.cos(t * math.pi) * 0.16;
         return Stack(
+          fit: StackFit.expand,
           children: [
+            if (widget.artUrl case final url?)
+              Positioned.fill(
+                child: ClipRect(
+                  child: ImageFiltered(
+                    imageFilter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                    child: Opacity(
+                      opacity: 0.65,
+                      child: Image.network(
+                        url,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
                     center: Alignment(0.55 - dx, -0.55 + dy),
-                    radius: 0.95,
-                    colors: [c.acc.withValues(alpha: .28), c.acc.withValues(alpha: 0)],
+                    radius: 1.05,
+                    colors: [c.acc.withValues(alpha: .44), c.acc.withValues(alpha: 0)],
                   ),
                 ),
               ),
@@ -399,8 +444,19 @@ class _AuroraBackdropState extends State<_AuroraBackdrop> with SingleTickerProvi
                 decoration: BoxDecoration(
                   gradient: RadialGradient(
                     center: Alignment(-0.55 + dx, -0.15 - dy),
-                    radius: 1.05,
-                    colors: [c.amb2.withValues(alpha: .42), c.amb2.withValues(alpha: 0)],
+                    radius: 1.15,
+                    colors: [c.amb2.withValues(alpha: .58), c.amb2.withValues(alpha: 0)],
+                  ),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0.35 + dx * 0.6, 0.25 - dy * 0.6),
+                    radius: 0.9,
+                    colors: [c.acc.withValues(alpha: .22), c.acc.withValues(alpha: 0)],
                   ),
                 ),
               ),

@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:math' as math;
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexus_mobile/core/api/json.dart';
@@ -200,6 +202,9 @@ class AnalysisPanel extends StatelessWidget {
               style: NxText.sans(size: 14.5, color: c.ink2, height: 1.5),
             ),
           ),
+        if (n?.obj('drinking_window') case final dw?
+            when dw.integer('start_year') != null || dw.integer('peak_year') != null || dw.integer('end_year') != null)
+          _DrinkingWindowCard(window: dw),
       ],
     );
   }
@@ -248,4 +253,160 @@ class _Chip extends StatelessWidget {
       child: Text(label, style: NxText.sans(size: 13, color: accent ? c.ink : c.ink2)),
     );
   }
+}
+
+class _DrinkingWindowCard extends StatelessWidget {
+  const new({required this.window});
+
+  final Json window;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.nx;
+    final start = window.integer('start_year');
+    final peak = window.integer('peak_year');
+    final end = window.integer('end_year');
+    final s = start ?? (peak != null ? peak - 2 : end! - 4);
+    final e = end ?? (peak != null ? peak + 3 : s + 5);
+    final p = peak ?? ((s + e) / 2).round();
+    final nowYear = DateTime.now().year;
+
+    final status = nowYear < s
+        ? 'Hold'
+        : nowYear > e
+            ? 'Past peak'
+            : (nowYear - p).abs() <= 1
+                ? 'At peak'
+                : nowYear < p
+                    ? 'Approaching peak'
+                    : 'Drink soon';
+
+    return Container(
+      margin: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(top: 16),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: c.line)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('DRINKING WINDOW', style: NxText.label(context, size: 11)),
+              Text('$status · $s–$e', style: NxText.mono(size: 11, color: c.acc)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 92,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _DrinkingWindowPainter(
+                start: s,
+                peak: p,
+                end: e,
+                nowYear: nowYear,
+                accent: c.acc,
+                lineColor: c.lineStrong,
+                ink3: c.ink3,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DrinkingWindowPainter extends CustomPainter {
+  const new({
+    required this.start,
+    required this.peak,
+    required this.end,
+    required this.nowYear,
+    required this.accent,
+    required this.lineColor,
+    required this.ink3,
+  });
+
+  final int start;
+  final int peak;
+  final int end;
+  final int nowYear;
+  final Color accent;
+  final Color lineColor;
+  final Color ink3;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final minY = math.min(start, math.min(peak, end));
+    final maxY = math.max(start, math.max(peak, math.max(end, minY + 1)));
+    double xFor(int y) => 16 + ((y - minY) / (maxY - minY)) * (size.width - 32);
+
+    final sx = xFor(start);
+    final px = xFor(peak);
+    final ex = xFor(end);
+    final nx = xFor(nowYear.clamp(minY, maxY));
+    const baseY = 70.0;
+    const topY = 18.0;
+
+    canvas.drawLine(
+      Offset(12, baseY),
+      Offset(size.width - 12, baseY),
+      Paint()
+        ..color = lineColor
+        ..strokeWidth = 1,
+    );
+
+    final curve = Path()
+      ..moveTo(sx, baseY)
+      ..cubicTo((sx + px) / 2, baseY, (sx + px) / 2, topY, px, topY)
+      ..cubicTo((px + ex) / 2, topY, (px + ex) / 2, baseY, ex, baseY);
+
+    final area = Path.from(curve)..lineTo(ex, baseY)..lineTo(sx, baseY)..close();
+    canvas.drawPath(
+      area,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [accent.withValues(alpha: .32), accent.withValues(alpha: .02)],
+        ).createShader(Rect.fromLTWH(0, topY, size.width, baseY - topY)),
+    );
+
+    canvas.drawPath(
+      curve,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..color = accent,
+    );
+
+    final dashPaint = Paint()
+      ..color = ink3
+      ..strokeWidth = 1;
+    for (var y = 14.0; y < baseY; y += 6) {
+      canvas.drawLine(Offset(nx, y), Offset(nx, math.min(baseY, y + 3)), dashPaint);
+    }
+
+    canvas.drawCircle(Offset(px, topY), 4.5, Paint()..color = accent);
+
+    void drawText(String text, Offset anchor, Color color, double alignX) {
+      final tp = TextPainter(
+        text: TextSpan(text: text, style: NxText.mono(size: 9.5, color: color)),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(anchor.dx - tp.width * alignX, anchor.dy));
+    }
+
+    drawText('Peak $peak', Offset(px, 2), accent, 0.5);
+    drawText('$start', Offset(sx, 75), ink3, 0.0);
+    drawText('$end', Offset(ex, 75), ink3, 1.0);
+  }
+
+  @override
+  bool shouldRepaint(covariant _DrinkingWindowPainter old) =>
+      old.start != start || old.peak != peak || old.end != end || old.accent != accent;
 }

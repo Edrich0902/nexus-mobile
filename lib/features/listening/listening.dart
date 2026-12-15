@@ -312,16 +312,45 @@ class _TrackListState extends ConsumerState<TrackList> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (var i = 0; i < widget.tracks.length; i++)
-        TrackRow(
-          track: widget.tracks[i],
-          index: widget.numbered ? i : null,
-          reason: widget.reason?.call(widget.tracks[i]) ?? widget.meta?.call(i, widget.tracks[i]),
-          contextUri: widget.contextUri,
-          trailing: widget.trailing?.call(i, widget.tracks[i]),
-        ),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final c = context.nx;
+    final activeUri = ref.watch(playerProvider.select((p) => p.isPlaying ? p.item?.str('uri') : null));
+    return Column(
+      children: [
+        for (var i = 0; i < widget.tracks.length; i++)
+          _ActiveTrackHighlight(
+            active: activeUri != null && activeUri == widget.tracks[i].str('uri'),
+            accent: c.acc,
+            child: TrackRow(
+              track: widget.tracks[i],
+              index: widget.numbered ? i : null,
+              reason: widget.reason?.call(widget.tracks[i]) ?? widget.meta?.call(i, widget.tracks[i]),
+              contextUri: widget.contextUri,
+              trailing: widget.trailing?.call(i, widget.tracks[i]),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ActiveTrackHighlight extends StatelessWidget {
+  const new({required this.active, required this.accent, required this.child});
+
+  final bool active;
+  final Color accent;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!active) return child;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(10),
+        border: Border(left: BorderSide(color: accent, width: 2.5)),
+      ),
+      child: child,
+    );
+  }
 }

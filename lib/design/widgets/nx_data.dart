@@ -340,20 +340,29 @@ class _NxHourBarsState extends State<NxHourBars> {
                           ),
                           const SizedBox(height: 4),
                         ],
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          margin: const EdgeInsets.symmetric(horizontal: 1),
-                          height: max == 0
-                              ? 2
-                              : math.max(
-                                  2,
-                                  (widget.height - (widget.showValues ? 18 : 0)) * widget.values[i] / max,
-                                ),
-                          decoration: BoxDecoration(
-                            color: (i == active || i == peak) && widget.values[i] > 0
-                                ? c.acc
-                                : c.tint2.withValues(alpha: active != null && active != i ? .45 : 1),
-                            borderRadius: BorderRadius.circular(2),
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: 1),
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 580),
+                          curve: Curves.easeOutCubic,
+                          builder: (context, progress, _) => AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            margin: const EdgeInsets.symmetric(horizontal: 1),
+                            height: max == 0
+                                ? 2
+                                : math.max(
+                                    2,
+                                    (widget.height - (widget.showValues ? 18 : 0)) *
+                                        (widget.values[i] / max) *
+                                        progress,
+                                  ),
+                            decoration: BoxDecoration(
+                              color: (i == active || i == peak) && widget.values[i] > 0
+                                  ? c.acc
+                                  : c.tint2.withValues(alpha: active != null && active != i ? .45 : 1),
+                              borderRadius: BorderRadius.circular(2),
+                            ),
                           ),
                         ),
                       ],
