@@ -115,11 +115,7 @@ class ListeningScreen extends ConsumerWidget {
         color: c.surface2,
         child: Stack(
           children: [
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 380,
+          Positioned.fill(
             child: IgnorePointer(
               child: Stack(
                 fit: StackFit.expand,
@@ -133,8 +129,13 @@ class ListeningScreen extends ConsumerWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Colors.transparent, c.surface2.withValues(alpha: 0.55), c.surface2],
-                        stops: const [0.0, 0.6, 1.0],
+                        colors: [
+                          Colors.transparent,
+                          c.surface2.withValues(alpha: 0.35),
+                          c.surface2.withValues(alpha: 0.85),
+                          c.surface2,
+                        ],
+                        stops: const [0.0, 0.45, 0.8, 1.0],
                       ),
                     ),
                   ),
