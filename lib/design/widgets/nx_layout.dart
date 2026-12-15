@@ -28,10 +28,23 @@ const pagePad = 20.0;
 /// Sections stagger in when the page opens; ones built later (scrolled to,
 /// or arriving with data after the opening beat) just appear.
 class NxPage extends StatefulWidget {
-  const new({required this.children, this.onRefresh, this.controller, this.padTop = 8, this.transparent = false, super.key}) : slivers = null;
+  const new({
+    required this.children,
+    this.onRefresh,
+    this.controller,
+    this.padTop = 8,
+    this.transparent = false,
+    super.key,
+  }) : slivers = null;
 
-  const new slivers({required List<Widget> this.slivers, this.onRefresh, this.controller, this.padTop = 8, this.transparent = false, super.key})
-    : children = const [];
+  const new slivers({
+    required List<Widget> this.slivers,
+    this.onRefresh,
+    this.controller,
+    this.padTop = 8,
+    this.transparent = false,
+    super.key,
+  }) : children = const [];
 
   final List<Widget> children;
   final List<Widget>? slivers;
@@ -185,13 +198,7 @@ enum BentoLayout {
 /// Two-column bento for [NxField]s (`span` 1 or 2). Defaults to [BentoLayout.grid];
 /// pass [BentoLayout.masonry] on home so cards pack into the shorter column.
 class NxBento extends StatelessWidget {
-  const new({
-    required this.children,
-    this.gap = 10,
-    this.top = 22,
-    this.layout = BentoLayout.grid,
-    super.key,
-  });
+  const new({required this.children, this.gap = 10, this.top = 22, this.layout = BentoLayout.grid, super.key});
 
   final List<Widget> children;
   final double gap;
@@ -283,10 +290,7 @@ class NxBento extends StatelessWidget {
             Expanded(
               child: Column(
                 children: [
-                  for (var i = 0; i < left.length; i++) ...[
-                    if (i > 0) SizedBox(height: gap),
-                    left[i],
-                  ],
+                  for (var i = 0; i < left.length; i++) ...[if (i > 0) SizedBox(height: gap), left[i]],
                 ],
               ),
             ),
@@ -294,10 +298,7 @@ class NxBento extends StatelessWidget {
             Expanded(
               child: Column(
                 children: [
-                  for (var i = 0; i < right.length; i++) ...[
-                    if (i > 0) SizedBox(height: gap),
-                    right[i],
-                  ],
+                  for (var i = 0; i < right.length; i++) ...[if (i > 0) SizedBox(height: gap), right[i]],
                 ],
               ),
             ),
@@ -337,10 +338,7 @@ class NxBento extends StatelessWidget {
         alignment: Alignment.topCenter,
         child: Column(
           children: [
-            for (var i = 0; i < segments.length; i++) ...[
-              if (i > 0) SizedBox(height: gap),
-              segments[i],
-            ],
+            for (var i = 0; i < segments.length; i++) ...[if (i > 0) SizedBox(height: gap), segments[i]],
           ],
         ),
       ),

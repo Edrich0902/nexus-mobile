@@ -183,167 +183,169 @@ class NxPrintCard extends ConsumerWidget {
               child: ColoredBox(
                 color: c.surface,
                 child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            print.head,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: NxText.sans(size: 12, color: c.ink3),
-                          ),
-                        ),
-                        if (print.headRight != null)
-                          Text(print.headRight!, style: NxText.sans(size: 12, color: c.ink3)),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      print.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: NxText.serif(size: 22, height: 1.05, color: c.ink).copyWith(letterSpacing: -.2),
-                    ),
-                    if (print.by != null && print.by!.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          print.by!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: NxText.sans(size: 13, color: c.ink2),
-                        ),
-                      ),
-                    const SizedBox(height: 12),
-                    if (print.profile != null)
+                  padding: const EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Row(
-                        children: [
-                          NxRadar(print.profile!.map((a) => a.value).toList(), size: 60),
-                          const SizedBox(width: 14),
-                          Expanded(child: NxMeters(print.profile!.take(3).toList(), stacked: true)),
-                        ],
-                      )
-                    else if (print.status != null)
-                      _Status(text: print.status!.$1, tone: print.status!.$2),
-                    if (print.progress != null) ...[
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(print.progress!.$2, style: NxText.sans(size: 12, color: c.ink3)),
-                          if (print.progress!.$3 != null)
-                            Text(print.progress!.$3!, style: NxText.sans(size: 12, color: c.ink3)),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          for (var s = 1; s <= 3; s++)
-                            Expanded(
-                              child: Container(
-                                height: 6,
-                                margin: EdgeInsets.only(right: s < 3 ? 4 : 0),
-                                decoration: BoxDecoration(
-                                  color: s <= print.progress!.$1 ? c.acc : c.tint2,
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                    if (print.facts.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          for (final (label, value) in print.facts)
-                            Expanded(
-                              child: Container(
-                                margin: const EdgeInsets.only(right: 6),
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: c.tint,
-                                  borderRadius: BorderRadius.circular(NxRadius.sm),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(label, maxLines: 1, style: NxText.sans(size: 10.5, color: c.ink3)),
-                                    Text(
-                                      value,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                    if (print.blurb != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        print.blurb!,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: NxText.sans(size: 12.5, color: c.ink2, height: 1.4),
-                      ),
-                    ],
-                    if (tags.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          for (final t in tags)
-                            AnimatedContainer(
-                              duration: const Duration(milliseconds: 250),
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: t == note ? c.acc : c.tint,
-                                borderRadius: BorderRadius.circular(NxRadius.pill),
-                                border: Border.all(color: t == note ? c.acc : c.line),
-                              ),
-                              child: Text(
-                                t,
-                                style: NxText.sans(
-                                  size: 11.5,
-                                  weight: t == note ? FontWeight.w600 : FontWeight.w400,
-                                  color: t == note ? c.amb : c.ink2,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ],
-                    const Spacer(),
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.only(top: 10),
-                      decoration: BoxDecoration(
-                        border: Border(top: BorderSide(color: c.line)),
-                      ),
-                      child: Row(
                         children: [
                           Expanded(
                             child: Text(
-                              print.pair != null ? 'Pairs with ${print.pair}' : print.foot,
+                              print.head,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: print.footMono ? NxText.mono(color: c.ink3) : NxText.sans(size: 12, color: c.ink3),
+                              style: NxText.sans(size: 12, color: c.ink3),
                             ),
                           ),
-                          NxRating(print.rating, size: 12),
+                          if (print.headRight != null)
+                            Text(print.headRight!, style: NxText.sans(size: 12, color: c.ink3)),
                         ],
                       ),
-                    ),
-                  ],
-                ),
+                      const SizedBox(height: 4),
+                      Text(
+                        print.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: NxText.serif(size: 22, height: 1.05, color: c.ink).copyWith(letterSpacing: -.2),
+                      ),
+                      if (print.by != null && print.by!.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            print.by!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: NxText.sans(size: 13, color: c.ink2),
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                      if (print.profile != null)
+                        Row(
+                          children: [
+                            NxRadar(print.profile!.map((a) => a.value).toList(), size: 60),
+                            const SizedBox(width: 14),
+                            Expanded(child: NxMeters(print.profile!.take(3).toList(), stacked: true)),
+                          ],
+                        )
+                      else if (print.status != null)
+                        _Status(text: print.status!.$1, tone: print.status!.$2),
+                      if (print.progress != null) ...[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(print.progress!.$2, style: NxText.sans(size: 12, color: c.ink3)),
+                            if (print.progress!.$3 != null)
+                              Text(print.progress!.$3!, style: NxText.sans(size: 12, color: c.ink3)),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            for (var s = 1; s <= 3; s++)
+                              Expanded(
+                                child: Container(
+                                  height: 6,
+                                  margin: EdgeInsets.only(right: s < 3 ? 4 : 0),
+                                  decoration: BoxDecoration(
+                                    color: s <= print.progress!.$1 ? c.acc : c.tint2,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                      if (print.facts.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            for (final (label, value) in print.facts)
+                              Expanded(
+                                child: Container(
+                                  margin: const EdgeInsets.only(right: 6),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: c.tint,
+                                    borderRadius: BorderRadius.circular(NxRadius.sm),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(label, maxLines: 1, style: NxText.sans(size: 10.5, color: c.ink3)),
+                                      Text(
+                                        value,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                      if (print.blurb != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          print.blurb!,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: NxText.sans(size: 12.5, color: c.ink2, height: 1.4),
+                        ),
+                      ],
+                      if (tags.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final t in tags)
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 250),
+                                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: t == note ? c.acc : c.tint,
+                                  borderRadius: BorderRadius.circular(NxRadius.pill),
+                                  border: Border.all(color: t == note ? c.acc : c.line),
+                                ),
+                                child: Text(
+                                  t,
+                                  style: NxText.sans(
+                                    size: 11.5,
+                                    weight: t == note ? FontWeight.w600 : FontWeight.w400,
+                                    color: t == note ? c.amb : c.ink2,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                      const Spacer(),
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.only(top: 10),
+                        decoration: BoxDecoration(
+                          border: Border(top: BorderSide(color: c.line)),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                print.pair != null ? 'Pairs with ${print.pair}' : print.foot,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: print.footMono
+                                    ? NxText.mono(color: c.ink3)
+                                    : NxText.sans(size: 12, color: c.ink3),
+                              ),
+                            ),
+                            NxRating(print.rating, size: 12),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

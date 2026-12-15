@@ -218,12 +218,7 @@ class _FieldBody extends StatelessWidget {
       if (progress != null)
         Padding(
           padding: const EdgeInsets.only(top: 12),
-          child: NxProgressRail(
-            value: progress!,
-            color: fg,
-            track: Colors.black.withValues(alpha: .15),
-            height: 5,
-          ),
+          child: NxProgressRail(value: progress!, color: fg, track: Colors.black.withValues(alpha: .15), height: 5),
         ),
     ];
   }

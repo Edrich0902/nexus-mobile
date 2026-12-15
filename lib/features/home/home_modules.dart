@@ -491,7 +491,8 @@ List<_Slide> _kitchenSlides(Json counts, List<Json> recipes) {
         ].join(' · '),
         valueSize: 24,
         imageUrl: _img(r) ?? r.obj('meal')?.str('thumb_url'),
-        imageMedia: _media(r) ??
+        imageMedia:
+            _media(r) ??
             switch (r.obj('meal')?.str('thumb_url')) {
               final u? when u.isNotEmpty => MediaImage(url: u),
               _ => null,

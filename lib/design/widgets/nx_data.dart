@@ -300,9 +300,7 @@ class _NxHourBarsState extends State<NxHourBars> {
         peak = i;
       }
     }
-    final active = (_selected != null && _selected! < widget.values.length)
-        ? _selected
-        : (peak >= 0 ? peak : null);
+    final active = (_selected != null && _selected! < widget.values.length) ? _selected : (peak >= 0 ? peak : null);
     final readout = switch (active) {
       final int i when widget.details != null && i < widget.details!.length => widget.details![i],
       final int i when widget.ticks != null && widget.ticks!.length == widget.values.length =>

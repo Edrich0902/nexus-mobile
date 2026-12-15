@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'dart:math' as math;
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -274,12 +275,12 @@ class _DrinkingWindowCard extends StatelessWidget {
     final status = nowYear < s
         ? 'Hold'
         : nowYear > e
-            ? 'Past peak'
-            : (nowYear - p).abs() <= 1
-                ? 'At peak'
-                : nowYear < p
-                    ? 'Approaching peak'
-                    : 'Drink soon';
+        ? 'Past peak'
+        : (nowYear - p).abs() <= 1
+        ? 'At peak'
+        : nowYear < p
+        ? 'Approaching peak'
+        : 'Drink soon';
 
     return Container(
       margin: const EdgeInsets.only(top: 20),
@@ -364,7 +365,10 @@ class _DrinkingWindowPainter extends CustomPainter {
       ..cubicTo((sx + px) / 2, baseY, (sx + px) / 2, topY, px, topY)
       ..cubicTo((px + ex) / 2, topY, (px + ex) / 2, baseY, ex, baseY);
 
-    final area = Path.from(curve)..lineTo(ex, baseY)..lineTo(sx, baseY)..close();
+    final area = Path.from(curve)
+      ..lineTo(ex, baseY)
+      ..lineTo(sx, baseY)
+      ..close();
     canvas.drawPath(
       area,
       Paint()
@@ -395,7 +399,10 @@ class _DrinkingWindowPainter extends CustomPainter {
 
     void drawText(String text, Offset anchor, Color color, double alignX) {
       final tp = TextPainter(
-        text: TextSpan(text: text, style: NxText.mono(size: 9.5, color: color)),
+        text: TextSpan(
+          text: text,
+          style: NxText.mono(size: 9.5, color: color),
+        ),
         textDirection: TextDirection.ltr,
       )..layout();
       tp.paint(canvas, Offset(anchor.dx - tp.width * alignX, anchor.dy));

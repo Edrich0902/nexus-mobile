@@ -11,13 +11,7 @@ import 'package:nexus_mobile/features/collections/collection_fields.dart';
 import 'package:nexus_mobile/features/listening/listening.dart';
 import 'package:nexus_mobile/features/listening/player.dart';
 
-const _ranges = [
-  ('7d', '7d'),
-  ('30d', '30d'),
-  ('6m', '6m'),
-  ('year', 'Year'),
-  ('all', 'All'),
-];
+const _ranges = [('7d', '7d'), ('30d', '30d'), ('6m', '6m'), ('year', 'Year'), ('all', 'All')];
 
 /// Web SpotifyStatsView: how you listen — minutes played, decades, 24h clock,
 /// streaks, contexts, top artists/tracks, on repeat, genres and sound profile.
@@ -120,23 +114,17 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
     final vibeTone = (energyPct == null || moodPct == null)
         ? null
         : (energyPct >= 65 && moodPct >= 55)
-            ? 'High-energy & upbeat'
-            : energyPct >= 65
-                ? 'High-energy & intense'
-                : moodPct >= 55
-                    ? 'Easygoing & bright'
-                    : 'Chill & atmospheric';
+        ? 'High-energy & upbeat'
+        : energyPct >= 65
+        ? 'High-energy & intense'
+        : moodPct >= 55
+        ? 'Easygoing & bright'
+        : 'Chill & atmospheric';
     final tempo = audioAvg?.number('tempo');
     final oldest = s?.obj('oldest_track');
     final avgYear = s?.integer('avg_release_year');
     final c = context.nx;
-    final segColors = [
-      c.acc,
-      Color.lerp(c.acc, c.surface, .38)!,
-      c.ink3,
-      c.tint2,
-      c.lineStrong,
-    ];
+    final segColors = [c.acc, Color.lerp(c.acc, c.surface, .38)!, c.ink3, c.tint2, c.lineStrong];
 
     final habitFacts = <(String, String)>[
       if (tempo != null) ('Avg tempo', '${tempo.round()} BPM'),
@@ -148,7 +136,9 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
     final top5Share = loyalty?.number('top5_share');
     final totalArtists = loyalty?.integer('total_artists') ?? 0;
     final latestObsession = timeline.isEmpty ? null : timeline.last;
-    final earlierObsessions = timeline.length > 1 ? timeline.sublist(0, timeline.length - 1).reversed.toList() : const <Json>[];
+    final earlierObsessions = timeline.length > 1
+        ? timeline.sublist(0, timeline.length - 1).reversed.toList()
+        : const <Json>[];
     final peakDay = milestones?.obj('peak_day');
     final obsessedDay = milestones?.obj('obsessed_day');
     final firstPlay = milestones?.obj('first_play');
@@ -164,7 +154,12 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
     final milestoneRows = <(String, String, String?, String)>[
       if (milestones?.integer('all_time_plays') case final at?) ('★', 'All-time plays', null, '$at'),
       if (peakDay != null)
-        ('⚡', 'Peak day', shortDate(peakDay.text('date')), '${peakDay.integer('plays') ?? 0}× · ${peakDay.integer('minutes') ?? 0}m'),
+        (
+          '⚡',
+          'Peak day',
+          shortDate(peakDay.text('date')),
+          '${peakDay.integer('plays') ?? 0}× · ${peakDay.integer('minutes') ?? 0}m',
+        ),
       if (obsessedDay != null)
         (
           '↻',
@@ -192,7 +187,15 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
         final plays = hit?.integer('plays') ?? 0;
         final mins = hit?.integer('minutes') ?? 0;
         final ratio = plays / maxHeat;
-        final lvl = plays == 0 ? 0 : ratio >= 0.75 ? 4 : ratio >= 0.45 ? 3 : ratio >= 0.2 ? 2 : 1;
+        final lvl = plays == 0
+            ? 0
+            : ratio >= 0.75
+            ? 4
+            : ratio >= 0.45
+            ? 3
+            : ratio >= 0.2
+            ? 2
+            : 1;
         col.add((iso, plays, mins, lvl));
         curDay = curDay.add(const Duration(days: 1));
       }
@@ -211,21 +214,27 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
               key: 'minutes',
               label: 'Minutes played',
               value: '${s?.integer('minutes_played') ?? '—'}',
-              sub: s == null ? null : '${s.number('hours_played') ?? 0} hr · ${s.number('daily_avg_minutes') ?? 0} min/day',
+              sub: s == null
+                  ? null
+                  : '${s.number('hours_played') ?? 0} hr · ${s.number('daily_avg_minutes') ?? 0} min/day',
               span: 2,
             ),
             CollectionField(
               key: 'plays',
               label: 'Plays',
               value: '${s?.integer('plays') ?? '—'}',
-              sub: s == null ? null : '${s.integer('unique_tracks') ?? 0} tracks · ${s.integer('unique_artists') ?? 0} artists',
+              sub: s == null
+                  ? null
+                  : '${s.integer('unique_tracks') ?? 0} tracks · ${s.integer('unique_artists') ?? 0} artists',
               variant: FieldVariant.tint,
             ),
             CollectionField(
               key: 'streak',
               label: 'Active days',
               value: '${s?.integer('active_days') ?? '—'}',
-              sub: s == null ? null : '${s.integer('current_streak_days') ?? 0}d streak · ${s.integer('longest_streak_days') ?? 0}d best',
+              sub: s == null
+                  ? null
+                  : '${s.integer('current_streak_days') ?? 0}d streak · ${s.integer('longest_streak_days') ?? 0}d best',
               variant: FieldVariant.tint,
             ),
             CollectionField(
@@ -254,8 +263,7 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                     rank: i + 1,
                     title: a.text('name'),
                     subtitle: [
-                      if (capitalise(a.strings('genres').firstOrNull).isNotEmpty)
-                        capitalise(a.strings('genres').first),
+                      if (capitalise(a.strings('genres').firstOrNull).isNotEmpty) capitalise(a.strings('genres').first),
                       if (topArtists[i].integer('plays') case final p?)
                         '$p× · ${topArtists[i].integer('minutes') ?? 0} min',
                     ].join(' · ').let((s) => s.isEmpty ? null : s),
@@ -333,32 +341,26 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                   ],
                   _SegmentedBar([
                     for (var i = 0; i < decades.length; i++)
-                      (
-                        math.max(2, ((decades[i].number('share') ?? 0) * 100).round()),
-                        segColors[i % segColors.length],
-                      ),
+                      (math.max(2, ((decades[i].number('share') ?? 0) * 100).round()), segColors[i % segColors.length]),
                   ]),
                   const SizedBox(height: 14),
                   for (var i = 0; i < decades.length; i++)
                     Container(
                       padding: const EdgeInsets.symmetric(vertical: 9),
                       decoration: BoxDecoration(
-                        border: i == decades.length - 1
-                            ? null
-                            : Border(bottom: BorderSide(color: c.line)),
+                        border: i == decades.length - 1 ? null : Border(bottom: BorderSide(color: c.line)),
                       ),
                       child: Row(
                         children: [
                           Container(
                             width: 8,
                             height: 8,
-                            decoration: BoxDecoration(
-                              color: segColors[i % segColors.length],
-                              shape: BoxShape.circle,
-                            ),
+                            decoration: BoxDecoration(color: segColors[i % segColors.length], shape: BoxShape.circle),
                           ),
                           const SizedBox(width: 10),
-                          Expanded(child: Text(decades[i].text('label'), style: NxText.sans(size: 13, color: c.ink))),
+                          Expanded(
+                            child: Text(decades[i].text('label'), style: NxText.sans(size: 13, color: c.ink)),
+                          ),
                           Text(
                             '${decades[i].integer('plays') ?? 0}× · ${decades[i].integer('minutes') ?? 0}m',
                             style: NxText.mono(size: 12, color: c.ink3),
@@ -396,10 +398,7 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
             else ...[
               _SegmentedBar([
                 for (var i = 0; i < contexts.length; i++)
-                  (
-                    math.max(2, ((contexts[i].number('share') ?? 0) * 100).round()),
-                    segColors[i % segColors.length],
-                  ),
+                  (math.max(2, ((contexts[i].number('share') ?? 0) * 100).round()), segColors[i % segColors.length]),
               ]),
               const SizedBox(height: 12),
               Wrap(
@@ -413,10 +412,7 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                         Container(
                           width: 8,
                           height: 8,
-                          decoration: BoxDecoration(
-                            color: segColors[i % segColors.length],
-                            shape: BoxShape.circle,
-                          ),
+                          decoration: BoxDecoration(color: segColors[i % segColors.length], shape: BoxShape.circle),
                         ),
                         const SizedBox(width: 6),
                         Text(contexts[i].text('label'), style: NxText.sans(size: 12, color: c.ink2)),
@@ -514,10 +510,7 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              _selectedHeatDay ?? 'Last 6 months (tap a day)',
-              style: NxText.mono(size: 11, color: c.ink3),
-            ),
+            Text(_selectedHeatDay ?? 'Last 6 months (tap a day)', style: NxText.mono(size: 11, color: c.ink3)),
             const SizedBox(height: 12),
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -532,9 +525,8 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                         children: [
                           for (final (iso, plays, mins, lvl) in week)
                             GestureDetector(
-                              onTap: () => setState(
-                                () => _selectedHeatDay = '$iso · ${plural(plays, 'play')} · $mins min',
-                              ),
+                              onTap: () =>
+                                  setState(() => _selectedHeatDay = '$iso · ${plural(plays, 'play')} · $mins min'),
                               child: Container(
                                 width: 11,
                                 height: 11,
@@ -577,7 +569,9 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                     child: Row(
                       children: [
                         if (latestObsession.str('top_artist_image') case final img?)
-                          ClipOval(child: SizedBox(width: 52, height: 52, child: NxImage(url: img)))
+                          ClipOval(
+                            child: SizedBox(width: 52, height: 52, child: NxImage(url: img)),
+                          )
                         else
                           Container(
                             width: 52,
@@ -585,9 +579,7 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                             alignment: Alignment.center,
                             decoration: BoxDecoration(color: c.acc, shape: BoxShape.circle),
                             child: Text(
-                              latestObsession.text('top_artist').isEmpty
-                                  ? '?'
-                                  : latestObsession.text('top_artist')[0],
+                              latestObsession.text('top_artist').isEmpty ? '?' : latestObsession.text('top_artist')[0],
                               style: NxText.serif(size: 22, color: c.amb),
                             ),
                           ),
@@ -624,16 +616,16 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         decoration: BoxDecoration(
-                          border: i == earlierObsessions.length - 1
-                              ? null
-                              : Border(bottom: BorderSide(color: c.line)),
+                          border: i == earlierObsessions.length - 1 ? null : Border(bottom: BorderSide(color: c.line)),
                         ),
                         child: Row(
                           children: [
                             if (earlierObsessions[i].str('top_artist_image') case final img?)
                               Padding(
                                 padding: const EdgeInsets.only(right: 10),
-                                child: ClipOval(child: SizedBox(width: 22, height: 22, child: NxImage(url: img))),
+                                child: ClipOval(
+                                  child: SizedBox(width: 22, height: 22, child: NxImage(url: img)),
+                                ),
                               ),
                             Text(earlierObsessions[i].text('label'), style: NxText.sans(size: 13, color: c.ink)),
                             const SizedBox(width: 8),
@@ -658,7 +650,10 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                       ),
                   ] else ...[
                     const SizedBox(height: 12),
-                    Text('Earlier periods appear here as listening history grows.', style: NxText.muted(context, size: 12)),
+                    Text(
+                      'Earlier periods appear here as listening history grows.',
+                      style: NxText.muted(context, size: 12),
+                    ),
                   ],
                 ],
               ),
@@ -706,9 +701,15 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                         child: Text.rich(
                           TextSpan(
                             children: [
-                              TextSpan(text: milestoneRows[i].$2, style: NxText.sans(size: 13, color: c.ink)),
+                              TextSpan(
+                                text: milestoneRows[i].$2,
+                                style: NxText.sans(size: 13, color: c.ink),
+                              ),
                               if (milestoneRows[i].$3 case final sub?)
-                                TextSpan(text: ' · $sub', style: NxText.sans(size: 12, color: c.ink3)),
+                                TextSpan(
+                                  text: ' · $sub',
+                                  style: NxText.sans(size: 12, color: c.ink3),
+                                ),
                             ],
                           ),
                           maxLines: 1,
@@ -738,8 +739,7 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
       else
         TrackList(
           tracks: [for (final r in onRepeat) r.obj('track') ?? const {}],
-          meta: (i, _) =>
-              '${onRepeat[i].integer('play_count') ?? 0}× · ${onRepeat[i].integer('minutes') ?? 0}m',
+          meta: (i, _) => '${onRepeat[i].integer('play_count') ?? 0}× · ${onRepeat[i].integer('minutes') ?? 0}m',
         ),
       const NxSectionHeader('Genres'),
       NxPanel(
@@ -767,10 +767,7 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                           Container(
                             width: 8,
                             height: 8,
-                            decoration: BoxDecoration(
-                              color: segColors[i % segColors.length],
-                              shape: BoxShape.circle,
-                            ),
+                            decoration: BoxDecoration(color: segColors[i % segColors.length], shape: BoxShape.circle),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
@@ -810,32 +807,32 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                       width: 256,
                       height: 236,
                       child: TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0.25, end: 1),
-                      duration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : const Duration(milliseconds: 700),
-                      curve: Curves.easeOutCubic,
-                      builder: (context, progress, _) => CustomPaint(
-                        painter: _RadarPainter(
-                          values: [for (final t in dna) t.value * progress],
-                          labels: [
-                            for (final t in dna)
-                              switch (t.label) {
-                                'Energy' => 'ENG',
-                                'Dance' => 'DNC',
-                                'Mood' => 'MOOD',
-                                'Acoustic' => 'ACOU',
-                                'Instrumental' => 'INST',
-                                'Spoken' => 'SPK',
-                                _ => t.label.substring(0, math.min(4, t.label.length)).toUpperCase(),
-                              },
-                          ],
-                          accent: c.acc,
-                          lineColor: c.lineStrong,
-                          labelColor: c.ink3,
+                        tween: Tween(begin: 0.25, end: 1),
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 700),
+                        curve: Curves.easeOutCubic,
+                        builder: (context, progress, _) => CustomPaint(
+                          painter: _RadarPainter(
+                            values: [for (final t in dna) t.value * progress],
+                            labels: [
+                              for (final t in dna)
+                                switch (t.label) {
+                                  'Energy' => 'ENG',
+                                  'Dance' => 'DNC',
+                                  'Mood' => 'MOOD',
+                                  'Acoustic' => 'ACOU',
+                                  'Instrumental' => 'INST',
+                                  'Spoken' => 'SPK',
+                                  _ => t.label.substring(0, math.min(4, t.label.length)).toUpperCase(),
+                                },
+                            ],
+                            accent: c.acc,
+                            lineColor: c.lineStrong,
+                            labelColor: c.ink3,
+                          ),
                         ),
                       ),
-                    ),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -1005,7 +1002,10 @@ class _RadarPainter extends CustomPainter {
 
       final lp = Offset(center.dx + math.cos(a) * (radius + 14), center.dy + math.sin(a) * (radius + 14));
       final tp = TextPainter(
-        text: TextSpan(text: labels[i], style: NxText.mono(size: 10.5, color: labelColor)),
+        text: TextSpan(
+          text: labels[i],
+          style: NxText.mono(size: 10.5, color: labelColor),
+        ),
         textDirection: TextDirection.ltr,
       );
       tp.layout();

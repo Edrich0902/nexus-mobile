@@ -115,201 +115,210 @@ class ListeningScreen extends ConsumerWidget {
         color: c.surface2,
         child: Stack(
           children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  _AuroraBackdrop(
-                    active: (hero?.live ?? false) && player.isPlaying,
-                    artUrl: hero?.art,
-                  ),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          c.surface2.withValues(alpha: 0.35),
-                          c.surface2.withValues(alpha: 0.85),
-                          c.surface2,
-                        ],
-                        stops: const [0.0, 0.45, 0.8, 1.0],
+            Positioned.fill(
+              child: IgnorePointer(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    _AuroraBackdrop(active: (hero?.live ?? false) && player.isPlaying, artUrl: hero?.art),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            c.surface2.withValues(alpha: 0.35),
+                            c.surface2.withValues(alpha: 0.85),
+                            c.surface2,
+                          ],
+                          stops: const [0.0, 0.45, 0.8, 1.0],
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          NxPage(
-            transparent: true,
-            onRefresh: () => _refresh(ref),
-            children: [
-          NxStage(
-            live: (hero?.live ?? false) && player.isPlaying,
-            eyebrow: hero == null
-                ? 'Listening'
-                : hero.live
-                ? '${player.isPlaying ? 'Playing' : 'Paused'}${device == null ? '' : ' on $device'}'
-                : 'Last played · ${relativeTime(hero.when)}',
-            title: title,
-            accent: accent,
-            progressRail: (hero?.live ?? false) ? const _TrackRail() : null,
-            visual: hero?.art == null ? Icon(LucideIcons.headphones, size: 48, color: c.ink3) : NxImage(url: hero!.art),
-            ledeWidget: hero == null ? null : _ArtistLinks(artists: hero.artists, album: hero.album),
-            lede: hero == null ? 'Nothing has played yet. Start something on Spotify and it shows up here.' : null,
-            actions: [
-              _StageControls(live: hero?.live ?? false, uri: hero?.uri, onDisconnect: () => _disconnect(context, ref)),
-            ],
-          ),
-          if (player.hasTrack) ...[
-            const NxSectionHeader('Track character', top: 26),
-            NxPanel(child: TrackCharacter(player: player)),
-          ],
-          const SizedBox(height: 22),
-          _RevealIn(
-            delayMs: 60,
-            child: CollectionFields(
-              section: SectionKey.listening,
-              fields: [
-              CollectionField(
-                key: 'plays',
-                label: 'Plays this week',
-                value: summary?.integer('plays_last_7d')?.toString() ?? '—',
-                sub: summary == null
-                    ? 'Sync to count your plays'
-                    : plural(summary.integer('unique_tracks_last_7d') ?? 0, 'different track'),
-                span: 2,
-              ),
-              if (summary?.str('top_genre') case final genre?)
-                CollectionField(
-                  key: 'genre',
-                  label: 'Top genre',
-                  title: capitalise(genre),
-                  variant: FieldVariant.tint,
-                  to: '/spotify/stats',
-                )
-              else
-                const CollectionField(
-                  key: 'genre',
-                  label: 'Top genre',
-                  title: 'After a sync',
-                  variant: FieldVariant.outline,
+                  ],
                 ),
-              CollectionField(
-                key: 'peak',
-                label: 'You listen most',
-                title: capitalise(summary?.str('peak_bucket')).ifBlank('—'),
-                variant: summary?.str('peak_bucket') == null ? FieldVariant.outline : FieldVariant.tint,
               ),
-              CollectionField(
-                key: 'playlists',
-                label: 'Playlists',
-                value: '${playlists.value?.length ?? '—'}',
-                sub: own > 0 ? '$own made by you' : null,
-                variant: FieldVariant.outline,
-                span: 2,
-              ),
-            ],
             ),
-          ),
-          const SizedBox(height: 22),
-          const ListeningNav(value: '/spotify'),
-          if (status.value?.flag('needs_reauth') ?? false) ...[
-            const SizedBox(height: 18),
-            NxPanel(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      [
-                        'Spotify needs re-authorising',
-                        if (status.value!.strings('missing_scopes') case final s when s.isNotEmpty)
-                          '(missing ${s.join(', ')})',
-                      ].join(' '),
-                      style: NxText.sans(size: 13.5, color: c.ink2),
+            NxPage(
+              transparent: true,
+              onRefresh: () => _refresh(ref),
+              children: [
+                NxStage(
+                  live: (hero?.live ?? false) && player.isPlaying,
+                  eyebrow: hero == null
+                      ? 'Listening'
+                      : hero.live
+                      ? '${player.isPlaying ? 'Playing' : 'Paused'}${device == null ? '' : ' on $device'}'
+                      : 'Last played · ${relativeTime(hero.when)}',
+                  title: title,
+                  accent: accent,
+                  progressRail: (hero?.live ?? false) ? const _TrackRail() : null,
+                  visual: hero?.art == null
+                      ? Icon(LucideIcons.headphones, size: 48, color: c.ink3)
+                      : NxImage(url: hero!.art),
+                  ledeWidget: hero == null ? null : _ArtistLinks(artists: hero.artists, album: hero.album),
+                  lede: hero == null
+                      ? 'Nothing has played yet. Start something on Spotify and it shows up here.'
+                      : null,
+                  actions: [
+                    _StageControls(
+                      live: hero?.live ?? false,
+                      uri: hero?.uri,
+                      onDisconnect: () => _disconnect(context, ref),
+                    ),
+                  ],
+                ),
+                if (player.hasTrack) ...[
+                  const NxSectionHeader('Track character', top: 26),
+                  NxPanel(child: TrackCharacter(player: player)),
+                ],
+                const SizedBox(height: 22),
+                _RevealIn(
+                  delayMs: 60,
+                  child: CollectionFields(
+                    section: SectionKey.listening,
+                    fields: [
+                      CollectionField(
+                        key: 'plays',
+                        label: 'Plays this week',
+                        value: summary?.integer('plays_last_7d')?.toString() ?? '—',
+                        sub: summary == null
+                            ? 'Sync to count your plays'
+                            : plural(summary.integer('unique_tracks_last_7d') ?? 0, 'different track'),
+                        span: 2,
+                      ),
+                      if (summary?.str('top_genre') case final genre?)
+                        CollectionField(
+                          key: 'genre',
+                          label: 'Top genre',
+                          title: capitalise(genre),
+                          variant: FieldVariant.tint,
+                          to: '/spotify/stats',
+                        )
+                      else
+                        const CollectionField(
+                          key: 'genre',
+                          label: 'Top genre',
+                          title: 'After a sync',
+                          variant: FieldVariant.outline,
+                        ),
+                      CollectionField(
+                        key: 'peak',
+                        label: 'You listen most',
+                        title: capitalise(summary?.str('peak_bucket')).ifBlank('—'),
+                        variant: summary?.str('peak_bucket') == null ? FieldVariant.outline : FieldVariant.tint,
+                      ),
+                      CollectionField(
+                        key: 'playlists',
+                        label: 'Playlists',
+                        value: '${playlists.value?.length ?? '—'}',
+                        sub: own > 0 ? '$own made by you' : null,
+                        variant: FieldVariant.outline,
+                        span: 2,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+                const ListeningNav(value: '/spotify'),
+                if (status.value?.flag('needs_reauth') ?? false) ...[
+                  const SizedBox(height: 18),
+                  NxPanel(
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            [
+                              'Spotify needs re-authorising',
+                              if (status.value!.strings('missing_scopes') case final s when s.isNotEmpty)
+                                '(missing ${s.join(', ')})',
+                            ].join(' '),
+                            style: NxText.sans(size: 13.5, color: c.ink2),
+                          ),
+                        ),
+                        NxButton('Reconnect', compact: true, onPressed: () => connectSpotify(context, ref)),
+                      ],
                     ),
                   ),
-                  NxButton('Reconnect', compact: true, onPressed: () => connectSpotify(context, ref)),
                 ],
-              ),
-            ),
-          ],
-          NxSectionHeader('Recently played', actionLabel: 'Your stats', onAction: () => context.go('/spotify/stats')),
-          if (recentAsync.isLoading && recent.isEmpty)
-            const NxSkeleton(height: 200, radius: NxRadius.lg)
-          else if (recent.isEmpty)
-            Text('No recent plays yet. Listen on Spotify, then sync.', style: NxText.muted(context, size: 14))
-          else
-            _RevealIn(
-              delayMs: 120,
-              child: TrackList(
-                tracks: [for (final r in recent) r.obj('track')!],
-                meta: (i, _) => relativeTime(DateTime.tryParse(recent[i].text('played_at'))),
-              ),
-            ),
-          NxSectionHeader(
-            'Playlists',
-            actionLabel: 'New playlist',
-            onAction: () async {
-              final created = await showPlaylistSheet(context);
-              if (created?.str('id') case final id? when context.mounted) {
-                unawaited(context.push('/spotify/playlists/$id'));
-              }
-            },
-          ),
-          if (playlists.isLoading && !playlists.hasValue)
-            const NxSkeleton(height: 180, radius: NxRadius.lg)
-          else if (playlists.value?.isEmpty ?? true)
-            Text('No playlists synced yet.', style: NxText.muted(context, size: 14))
-          else
-            _RevealIn(
-              delayMs: 180,
-              child: NxGrid(
-                children: [
-                  for (final p in playlists.value!)
-                    NxCoverCard(
-                      title: p.text('name'),
-                      subtitle: plural(p.integer('item_count') ?? 0, 'track'),
-                      url: p.str('image_url'),
-                      fallbackIcon: LucideIcons.listMusic,
-                      onTap: () => context.push('/spotify/playlists/${p.text('id')}'),
+                NxSectionHeader(
+                  'Recently played',
+                  actionLabel: 'Your stats',
+                  onAction: () => context.go('/spotify/stats'),
+                ),
+                if (recentAsync.isLoading && recent.isEmpty)
+                  const NxSkeleton(height: 200, radius: NxRadius.lg)
+                else if (recent.isEmpty)
+                  Text('No recent plays yet. Listen on Spotify, then sync.', style: NxText.muted(context, size: 14))
+                else
+                  _RevealIn(
+                    delayMs: 120,
+                    child: TrackList(
+                      tracks: [for (final r in recent) r.obj('track')!],
+                      meta: (i, _) => relativeTime(DateTime.tryParse(recent[i].text('played_at'))),
                     ),
+                  ),
+                NxSectionHeader(
+                  'Playlists',
+                  actionLabel: 'New playlist',
+                  onAction: () async {
+                    final created = await showPlaylistSheet(context);
+                    if (created?.str('id') case final id? when context.mounted) {
+                      unawaited(context.push('/spotify/playlists/$id'));
+                    }
+                  },
+                ),
+                if (playlists.isLoading && !playlists.hasValue)
+                  const NxSkeleton(height: 180, radius: NxRadius.lg)
+                else if (playlists.value?.isEmpty ?? true)
+                  Text('No playlists synced yet.', style: NxText.muted(context, size: 14))
+                else
+                  _RevealIn(
+                    delayMs: 180,
+                    child: NxGrid(
+                      children: [
+                        for (final p in playlists.value!)
+                          NxCoverCard(
+                            title: p.text('name'),
+                            subtitle: plural(p.integer('item_count') ?? 0, 'track'),
+                            url: p.str('image_url'),
+                            fallbackIcon: LucideIcons.listMusic,
+                            onTap: () => context.push('/spotify/playlists/${p.text('id')}'),
+                          ),
+                      ],
+                    ),
+                  ),
+                const NxSectionHeader('On repeat'),
+                if (onRepeat.isEmpty)
+                  Text('Play a track a few times this week and it lands here.', style: NxText.muted(context, size: 14))
+                else
+                  _RevealIn(
+                    delayMs: 220,
+                    child: TrackList(
+                      tracks: [for (final r in onRepeat) r.obj('track') ?? const {}],
+                      numbered: true,
+                      meta: (i, _) => plural(onRepeat[i].integer('play_count') ?? 0, 'play'),
+                    ),
+                  ),
+                const NxSectionHeader('For you'),
+                if (genres.isNotEmpty) ...[
+                  NxChipRow(children: [for (final g in genres) NxChip(g)]),
+                  const SizedBox(height: 12),
                 ],
-              ),
+                if (suggestions.isEmpty)
+                  Text('Suggestions appear once recent and top tracks sync.', style: NxText.muted(context, size: 14))
+                else
+                  _RevealIn(
+                    delayMs: 260,
+                    child: TrackList(
+                      tracks: [for (final s in suggestions.take(6)) s.obj('track') ?? const {}],
+                      meta: (i, _) => suggestions[i].str('reason'),
+                    ),
+                  ),
+              ],
             ),
-          const NxSectionHeader('On repeat'),
-          if (onRepeat.isEmpty)
-            Text('Play a track a few times this week and it lands here.', style: NxText.muted(context, size: 14))
-          else
-            _RevealIn(
-              delayMs: 220,
-              child: TrackList(
-                tracks: [for (final r in onRepeat) r.obj('track') ?? const {}],
-                numbered: true,
-                meta: (i, _) => plural(onRepeat[i].integer('play_count') ?? 0, 'play'),
-              ),
-            ),
-          const NxSectionHeader('For you'),
-          if (genres.isNotEmpty) ...[
-            NxChipRow(children: [for (final g in genres) NxChip(g)]),
-            const SizedBox(height: 12),
           ],
-          if (suggestions.isEmpty)
-            Text('Suggestions appear once recent and top tracks sync.', style: NxText.muted(context, size: 14))
-          else
-            _RevealIn(
-              delayMs: 260,
-              child: TrackList(
-                tracks: [for (final s in suggestions.take(6)) s.obj('track') ?? const {}],
-                meta: (i, _) => suggestions[i].str('reason'),
-              ),
-            ),
-            ],
-          ),
-        ],
         ),
       ),
     );
@@ -371,10 +380,7 @@ class _AuroraBackdrop extends StatefulWidget {
 }
 
 class _AuroraBackdropState extends State<_AuroraBackdrop> with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 14),
-  );
+  late final AnimationController _ctrl = AnimationController(vsync: this, duration: const Duration(seconds: 14));
 
   @override
   void initState() {
@@ -420,11 +426,7 @@ class _AuroraBackdropState extends State<_AuroraBackdrop> with SingleTickerProvi
                     imageFilter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
                     child: Opacity(
                       opacity: 0.65,
-                      child: Image.network(
-                        url,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
+                      child: Image.network(url, fit: BoxFit.cover, errorBuilder: (_, _, _) => const SizedBox.shrink()),
                     ),
                   ),
                 ),
