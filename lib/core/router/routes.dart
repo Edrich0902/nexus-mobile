@@ -14,6 +14,7 @@ import 'package:nexus_mobile/features/collections/brewery_screen.dart';
 import 'package:nexus_mobile/features/collections/collection_index.dart';
 import 'package:nexus_mobile/features/collections/drink_detail.dart';
 import 'package:nexus_mobile/features/collections/drink_kind.dart';
+import 'package:nexus_mobile/features/digest/digest_screen.dart';
 import 'package:nexus_mobile/features/f1/f1_meeting_screen.dart';
 import 'package:nexus_mobile/features/f1/f1_replay_screen.dart';
 import 'package:nexus_mobile/features/f1/f1_screen.dart';
@@ -44,6 +45,7 @@ int _id(GoRouterState s, String name) => int.tryParse(s.pathParameters[name] ?? 
 /// nexus-web so links from the API (activity, search, push) open as-is.
 final appRoutes = <RouteBase>[
   fadeRoute('/home', (_) => const HomeScreen()),
+  fadeRoute('/digest', (_) => const DigestScreen()),
   fadeRoute(
     '/spotify',
     (_) => const ListeningScreen(),
