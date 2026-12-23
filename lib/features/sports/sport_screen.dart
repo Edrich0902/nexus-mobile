@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexus_mobile/core/api/api_client.dart';
 import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/core/format.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
@@ -22,8 +25,53 @@ class SportScreen extends ConsumerStatefulWidget {
 
 class _SportScreenState extends ConsumerState<SportScreen> {
   bool _syncing = false;
+  Timer? _liveTimer;
+  Json? _liveOverview;
+  String _teamQuery = '';
+  String _selectedLeague = '';
+  final _searchCtrl = TextEditingController();
 
   String get _label => sportLabels[widget.sport] ?? widget.sport;
+
+  @override
+  void didUpdateWidget(covariant SportScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sport != widget.sport) {
+      _liveOverview = null;
+      _liveTimer?.cancel();
+      _liveTimer = null;
+      _teamQuery = '';
+      _selectedLeague = '';
+      _searchCtrl.clear();
+    }
+  }
+
+  @override
+  void dispose() {
+    _liveTimer?.cancel();
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _silentRefresh() async {
+    try {
+      final next = asJson(await ref.read(apiClientProvider).get('/sports/${widget.sport}'));
+      if (mounted) setState(() => _liveOverview = next);
+    } on Object {
+      // Keep last good overview intact on transient polling failures.
+    }
+  }
+
+  void _syncLiveTimer(bool hasLive) {
+    if (hasLive && _liveTimer == null) {
+      _liveTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+        if (mounted) unawaited(_silentRefresh());
+      });
+    } else if (!hasLive && _liveTimer != null) {
+      _liveTimer?.cancel();
+      _liveTimer = null;
+    }
+  }
 
   Future<void> _sync() async {
     setState(() => _syncing = true);
@@ -42,6 +90,7 @@ class _SportScreenState extends ConsumerState<SportScreen> {
 
     return NxPage(
       onRefresh: () async {
+        _liveOverview = null;
         ref.invalidate(sportOverviewProvider(widget.sport));
         await ref.read(sportOverviewProvider(widget.sport).future);
       },
@@ -49,7 +98,10 @@ class _SportScreenState extends ConsumerState<SportScreen> {
         NxAsync(
           value: async,
           onRetry: () => ref.invalidate(sportOverviewProvider(widget.sport)),
-          data: (o) {
+          data: (fetched) {
+            final o = _liveOverview ?? fetched;
+            final hasLive = [...o.list('upcoming'), ...o.list('recent')].any((e) => e.flag('is_live'));
+            _syncLiveTimer(hasLive);
             final empty = o.list('leagues').isEmpty && o.list('upcoming').isEmpty && o.list('recent').isEmpty;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -186,9 +238,25 @@ class _SportScreenState extends ConsumerState<SportScreen> {
 
   List<Widget> _blocks(BuildContext context, Json o) {
     final c = context.nx;
-    final upcoming = o.list('upcoming');
-    final recent = o.list('recent');
-    final majors = o.list('majors');
+    bool matches(Json e) {
+      if (_selectedLeague.isNotEmpty && e.str('league_name') != _selectedLeague) return false;
+      final q = _teamQuery.trim().toLowerCase();
+      if (q.isEmpty) return true;
+      return (e.str('home_team') ?? '').toLowerCase().contains(q) ||
+          (e.str('away_team') ?? '').toLowerCase().contains(q) ||
+          e.text('name').toLowerCase().contains(q);
+    }
+
+    final allUpcoming = o.list('upcoming');
+    final allRecent = o.list('recent');
+    final seenLive = <Object?>{};
+    final live = [
+      for (final e in [...allUpcoming, ...allRecent])
+        if (e.flag('is_live') && seenLive.add(e['id']) && matches(e)) e,
+    ];
+    final upcoming = allUpcoming.where((e) => !e.flag('is_live') && matches(e)).toList();
+    final recent = allRecent.where((e) => !e.flag('is_live') && matches(e)).toList();
+    final majors = o.list('majors').where(matches).toList();
     final tables = o.list('standings').where((b) => b.list('rows').isNotEmpty).toList();
     final leagues = o.list('leagues');
 
@@ -197,6 +265,58 @@ class _SportScreenState extends ConsumerState<SportScreen> {
     ];
 
     return [
+      const SizedBox(height: 16),
+      TextField(
+        controller: _searchCtrl,
+        onChanged: (v) => setState(() => _teamQuery = v),
+        style: NxText.sans(size: 14, color: c.ink),
+        decoration: InputDecoration(
+          hintText: 'Search team…',
+          hintStyle: NxText.sans(size: 14, color: c.ink3),
+          prefixIcon: Icon(LucideIcons.search, size: 16, color: c.ink3),
+          suffixIcon: _teamQuery.isEmpty
+              ? null
+              : IconButton(
+                  icon: Icon(LucideIcons.x, size: 16, color: c.ink3),
+                  onPressed: () {
+                    _searchCtrl.clear();
+                    setState(() => _teamQuery = '');
+                  },
+                ),
+          filled: true,
+          fillColor: c.tint,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(NxRadius.pill),
+            borderSide: BorderSide(color: c.line),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(NxRadius.pill),
+            borderSide: BorderSide(color: c.line),
+          ),
+        ),
+      ),
+      if (leagues.isNotEmpty) ...[
+        const SizedBox(height: 10),
+        NxChipRow(
+          children: [
+            NxChip(
+              'All',
+              selected: _selectedLeague.isEmpty,
+              onTap: () => setState(() => _selectedLeague = ''),
+            ),
+            for (final lg in leagues)
+              NxChip(
+                lg.text('name'),
+                selected: _selectedLeague == lg.text('name'),
+                onTap: () => setState(
+                  () => _selectedLeague = _selectedLeague == lg.text('name') ? '' : lg.text('name'),
+                ),
+              ),
+          ],
+        ),
+      ],
+      if (live.isNotEmpty) ...[const NxSectionHeader('Live now'), ...rows(live)],
       if (upcoming.isNotEmpty) ...[const NxSectionHeader('Coming up'), ...rows(upcoming)],
       const NxSectionHeader('Results'),
       if (recent.isEmpty) Text('No results cached yet.', style: NxText.muted(context)) else ...rows(recent),
