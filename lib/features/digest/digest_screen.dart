@@ -7,6 +7,7 @@ import 'package:nexus_mobile/core/api/api_client.dart';
 import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
 import 'package:nexus_mobile/features/collections/collection_fields.dart';
+import 'package:nexus_mobile/features/digest/digest_wrapped_story.dart';
 
 final digestIndexProvider = FutureProvider.autoDispose<Json>(
   (ref) async => asJson(await ref.watch(apiClientProvider).get('/digest')),
@@ -171,6 +172,13 @@ class _DigestScreenState extends ConsumerState<DigestScreen> {
           accent: accent,
           lede: '${_fmtDuration(mins)} listened ($plays plays).',
           visual: heroArt == null ? null : NxImage(url: heroArt),
+          actions: [
+            NxButton(
+              'Play story',
+              icon: LucideIcons.play,
+              onPressed: () => DigestWrappedStory.open(context, digest, _mode),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         NxPillNav<String>(
