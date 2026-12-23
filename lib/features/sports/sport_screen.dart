@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -22,8 +24,26 @@ class SportScreen extends ConsumerStatefulWidget {
 
 class _SportScreenState extends ConsumerState<SportScreen> {
   bool _syncing = false;
+  Timer? _liveTimer;
 
   String get _label => sportLabels[widget.sport] ?? widget.sport;
+
+  @override
+  void dispose() {
+    _liveTimer?.cancel();
+    super.dispose();
+  }
+
+  void _syncLiveTimer(bool hasLive) {
+    if (hasLive && _liveTimer == null) {
+      _liveTimer = Timer.periodic(const Duration(seconds: 60), (_) {
+        if (mounted) ref.invalidate(sportOverviewProvider(widget.sport));
+      });
+    } else if (!hasLive && _liveTimer != null) {
+      _liveTimer?.cancel();
+      _liveTimer = null;
+    }
+  }
 
   Future<void> _sync() async {
     setState(() => _syncing = true);
@@ -50,6 +70,8 @@ class _SportScreenState extends ConsumerState<SportScreen> {
           value: async,
           onRetry: () => ref.invalidate(sportOverviewProvider(widget.sport)),
           data: (o) {
+            final hasLive = [...o.list('upcoming'), ...o.list('recent')].any((e) => e.flag('is_live'));
+            _syncLiveTimer(hasLive);
             final empty = o.list('leagues').isEmpty && o.list('upcoming').isEmpty && o.list('recent').isEmpty;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,

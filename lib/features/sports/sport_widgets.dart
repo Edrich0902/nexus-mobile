@@ -3,6 +3,63 @@ import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
 import 'package:nexus_mobile/features/sports/sports.dart';
 
+class _LiveBadge extends StatefulWidget {
+  const new({required this.accent});
+
+  final Color accent;
+
+  @override
+  State<_LiveBadge> createState() => _LiveBadgeState();
+}
+
+class _LiveBadgeState extends State<_LiveBadge> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final disabled = MediaQuery.disableAnimationsOf(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: widget.accent.withValues(alpha: .18),
+        borderRadius: BorderRadius.circular(NxRadius.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (disabled)
+            DecoratedBox(
+              decoration: BoxDecoration(color: widget.accent, shape: BoxShape.circle),
+              child: const SizedBox.square(dimension: 6),
+            )
+          else
+            FadeTransition(
+              opacity: Tween<double>(begin: 0.35, end: 1).animate(_ctrl),
+              child: DecoratedBox(
+                decoration: BoxDecoration(color: widget.accent, shape: BoxShape.circle),
+                child: const SizedBox.square(dimension: 6),
+              ),
+            ),
+          const SizedBox(width: 5),
+          Text(
+            'LIVE',
+            style: NxText.mono(size: 10, color: widget.accent).copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Club / competition crest with an initials fallback (web NexusTeamBadge).
 class TeamBadge extends StatelessWidget {
   const new({required this.url, required this.label, this.size = 26, super.key});
@@ -46,6 +103,8 @@ class SportsEventRow extends StatelessWidget {
     final c = context.nx;
     final e = event;
     final sport = e.text('sport_slug');
+    final isLive = e.flag('is_live');
+    final liveClock = e.str('live_clock');
     final scored = hasScore(e);
     final lines = scored ? const <String>[] : resultLines(e.str('result_text'), max: 4);
     final (h, a) = (e.number('home_score'), e.number('away_score'));
@@ -67,7 +126,14 @@ class SportsEventRow extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(eventWhen(e), style: NxText.mono(size: 12, color: c.ink3)),
+              if (isLive) ...[
+                _LiveBadge(accent: c.acc),
+                if (liveClock != null && liveClock.isNotEmpty) ...[
+                  const SizedBox(width: 6),
+                  Text(liveClock, style: NxText.mono(size: 12, color: c.ink2)),
+                ],
+              ] else
+                Text(eventWhen(e), style: NxText.mono(size: 12, color: c.ink3)),
               const SizedBox(width: 10),
               Expanded(
                 child: Align(
@@ -123,7 +189,9 @@ class SportsEventRow extends StatelessWidget {
                   child: Text(
                     scored ? '${h?.round() ?? '–'}–${a?.round() ?? '–'}' : 'vs',
                     textAlign: TextAlign.center,
-                    style: scored ? NxText.display(size: 20, color: c.ink) : NxText.sans(size: 13, color: c.ink3),
+                    style: scored
+                        ? NxText.display(size: 20, color: isLive ? c.acc : c.ink)
+                        : NxText.sans(size: 13, color: c.ink3),
                   ),
                 ),
                 Expanded(
