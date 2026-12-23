@@ -9,7 +9,6 @@ import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/core/api/paged.dart';
 import 'package:nexus_mobile/core/api/polling.dart';
 import 'package:nexus_mobile/core/format.dart';
-import 'package:nexus_mobile/core/native/open_external.dart';
 import 'package:nexus_mobile/design/profile.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
 import 'package:nexus_mobile/features/collections/collection_fields.dart';
@@ -44,26 +43,14 @@ String shortClass(String name) => name.split(r'\').last;
 
 double? share(num? percent) => percent == null || percent.isNaN ? null : (percent / 100).clamp(0, 1).toDouble();
 
-Color statusTone(BuildContext context, String? status) => switch ((status ?? '').toLowerCase()) {
-  'processed' || 'success' || 'ok' => NexusColors.ok,
-  'failed' || 'failure' => NexusColors.bad,
-  'pending' || 'queued' || 'released' => NexusColors.warn,
-  'processing' || 'reserved' => context.nx.acc,
-  _ => context.nx.ink3,
-};
-
 // ── Data ───────────────────────────────────────────────────────────────────
 
 final adminOverviewProvider = FutureProvider.autoDispose<Json>(
   (ref) async => asJson(await ref.watch(apiClientProvider).get('/admin/overview')),
 );
 
-final adminRecentJobsProvider = FutureProvider.autoDispose<List<Json>>(
-  (ref) async => asJsonList(await ref.watch(apiClientProvider).get('/admin/recent-jobs')),
-);
-
-/// Web AdminView: server health, queue depth, pending / failed jobs and
-/// recent Telescope activity. Polls the overview every 12 seconds.
+/// Web AdminView: server health, queue depth, and pending / failed jobs.
+/// Polls the overview every 12 seconds.
 class AdminScreen extends ConsumerStatefulWidget {
   const new({super.key});
 
@@ -93,7 +80,6 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
 
   void _refreshAll() => ref
     ..invalidate(adminOverviewProvider)
-    ..invalidate(adminRecentJobsProvider)
     ..invalidate(pagedProvider(_jobs))
     ..invalidate(pagedProvider(_failed));
 
@@ -194,8 +180,6 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
               loading: refreshing,
               onPressed: _refreshAll,
             ),
-            if (o.str('telescope_url') case final url?)
-              NxIconButton(LucideIcons.externalLink, tooltip: 'Telescope', onPressed: () => openExternal(url)),
           ],
         ),
         if (server != null)
@@ -365,25 +349,6 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             ],
           ),
         ),
-        const NxSectionHeader('Recent activity · Telescope'),
-        NxAsync(
-          value: ref.watch(adminRecentJobsProvider),
-          onRetry: () => ref.invalidate(adminRecentJobsProvider),
-          loading: const NxSkeleton(height: 160, radius: NxRadius.md),
-          data: (jobs) => jobs.isEmpty
-              ? Text('No Telescope job entries yet.', style: NxText.muted(context))
-              : Column(
-                  children: [
-                    for (final j in jobs)
-                      _JobRow(
-                        title: shortClass(j.text('job_class')),
-                        chips: [?j.str('queue')],
-                        status: j.str('status') ?? 'unknown',
-                        trailing: relativeTime(j.date('created_at')),
-                      ),
-                  ],
-                ),
-        ),
       ],
     );
   }
@@ -445,7 +410,6 @@ class _JobRow extends StatelessWidget {
     this.chips = const [],
     this.detail,
     this.trailing,
-    this.status,
     this.actions = const [],
   });
 
@@ -453,7 +417,6 @@ class _JobRow extends StatelessWidget {
   final List<String> chips;
   final String? detail;
   final String? trailing;
-  final String? status;
   final List<Widget> actions;
 
   @override
@@ -486,18 +449,6 @@ class _JobRow extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
                         decoration: BoxDecoration(color: c.tint2, borderRadius: BorderRadius.circular(NxRadius.pill)),
                         child: Text(chip, style: NxText.sans(size: 11.5, color: c.ink2)),
-                      ),
-                    if (status != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                        decoration: BoxDecoration(
-                          color: statusTone(context, status).withValues(alpha: .16),
-                          borderRadius: BorderRadius.circular(NxRadius.pill),
-                        ),
-                        child: Text(
-                          status!,
-                          style: NxText.sans(size: 11.5, weight: FontWeight.w600, color: statusTone(context, status)),
-                        ),
                       ),
                   ],
                 ),
