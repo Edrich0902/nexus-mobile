@@ -186,6 +186,7 @@ class _NowStage extends ConsumerWidget {
               if (to.startsWith('/')) context.go(to);
             },
           ),
+        NxButton('Weekly recap', variant: NxButtonVariant.secondary, onPressed: () => context.go('/digest')),
       ],
     );
   }
