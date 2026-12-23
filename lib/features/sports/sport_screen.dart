@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:nexus_mobile/core/api/api_client.dart';
 import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/core/format.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
@@ -25,11 +26,22 @@ class SportScreen extends ConsumerStatefulWidget {
 class _SportScreenState extends ConsumerState<SportScreen> {
   bool _syncing = false;
   Timer? _liveTimer;
+  Json? _liveOverview;
   String _teamQuery = '';
   String _selectedLeague = '';
   final _searchCtrl = TextEditingController();
 
   String get _label => sportLabels[widget.sport] ?? widget.sport;
+
+  @override
+  void didUpdateWidget(covariant SportScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.sport != widget.sport) {
+      _liveOverview = null;
+      _liveTimer?.cancel();
+      _liveTimer = null;
+    }
+  }
 
   @override
   void dispose() {
@@ -38,10 +50,19 @@ class _SportScreenState extends ConsumerState<SportScreen> {
     super.dispose();
   }
 
+  Future<void> _silentRefresh() async {
+    try {
+      final next = asJson(await ref.read(apiClientProvider).get('/sports/${widget.sport}'));
+      if (mounted) setState(() => _liveOverview = next);
+    } on Object {
+      // Keep last good overview intact on transient polling failures.
+    }
+  }
+
   void _syncLiveTimer(bool hasLive) {
     if (hasLive && _liveTimer == null) {
       _liveTimer = Timer.periodic(const Duration(seconds: 60), (_) {
-        if (mounted) ref.invalidate(sportOverviewProvider(widget.sport));
+        if (mounted) unawaited(_silentRefresh());
       });
     } else if (!hasLive && _liveTimer != null) {
       _liveTimer?.cancel();
@@ -66,6 +87,7 @@ class _SportScreenState extends ConsumerState<SportScreen> {
 
     return NxPage(
       onRefresh: () async {
+        _liveOverview = null;
         ref.invalidate(sportOverviewProvider(widget.sport));
         await ref.read(sportOverviewProvider(widget.sport).future);
       },
@@ -73,7 +95,8 @@ class _SportScreenState extends ConsumerState<SportScreen> {
         NxAsync(
           value: async,
           onRetry: () => ref.invalidate(sportOverviewProvider(widget.sport)),
-          data: (o) {
+          data: (fetched) {
+            final o = _liveOverview ?? fetched;
             final hasLive = [...o.list('upcoming'), ...o.list('recent')].any((e) => e.flag('is_live'));
             _syncLiveTimer(hasLive);
             final empty = o.list('leagues').isEmpty && o.list('upcoming').isEmpty && o.list('recent').isEmpty;
