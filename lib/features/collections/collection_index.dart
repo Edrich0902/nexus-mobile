@@ -230,7 +230,26 @@ class _DrinkIndexScreenState extends ConsumerState<DrinkIndexScreen> with Deboun
         if (kind == DrinkKind.wine && (_windowFilter.isNotEmpty || _sortBy.isNotEmpty))
           Builder(
             builder: (context) {
-              var items = [...(all?.items ?? const <Json>[])];
+              final asyncAll = ref.watch(pagedProvider(base));
+              if (asyncAll.isLoading && !asyncAll.hasValue) {
+                return const Padding(
+                  padding: EdgeInsets.only(top: 14),
+                  child: NxSkeleton(height: 160, radius: NxRadius.lg),
+                );
+              }
+              if (asyncAll.hasError && !asyncAll.hasValue) {
+                return Padding(
+                  padding: const EdgeInsets.only(top: 18),
+                  child: NxEmptyState(
+                    title: 'Could not load wines',
+                    body: 'Check your connection and try again.',
+                    icon: LucideIcons.wine,
+                    actionLabel: 'Retry',
+                    onAction: () => ref.invalidate(pagedProvider(base)),
+                  ),
+                );
+              }
+              var items = [...(asyncAll.value?.items ?? const <Json>[])];
               if (_windowFilter.isNotEmpty) {
                 items = items.where((w) => _drinkingWindow(w)?.status == _windowFilter).toList();
               }
@@ -251,12 +270,15 @@ class _DrinkIndexScreenState extends ConsumerState<DrinkIndexScreen> with Deboun
               }
               return Padding(
                 padding: const EdgeInsets.only(top: 14),
-                child: NxGrid(
+                child: Column(
                   children: [
                     for (final i in items)
-                      NxPrintCard(
-                        print: drinkPrint(kind, i),
-                        onTap: () => context.push(kind.pathFor(i.integer('id') ?? 0)),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: NxPrintCard(
+                          print: drinkPrint(kind, i),
+                          onTap: () => context.push(kind.pathFor(i.integer('id') ?? 0)),
+                        ),
                       ),
                   ],
                 ),

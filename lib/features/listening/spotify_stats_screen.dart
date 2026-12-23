@@ -57,8 +57,15 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
 
     return NxPage(
       onRefresh: () async {
-        ref.invalidate(spotifyStatsProvider(_range));
-        await ref.read(spotifyStatsProvider(_range).future);
+        ref
+          ..invalidate(spotifyStatsProvider(_range))
+          ..invalidate(_onThisDayProvider)
+          ..invalidate(_yearlyRecapProvider);
+        await Future.wait([
+          ref.read(spotifyStatsProvider(_range).future),
+          ref.read(_onThisDayProvider.future).catchError((_) => const <Json>[]),
+          ref.read(_yearlyRecapProvider.future).catchError((_) => const <Json>[]),
+        ]);
       },
       children: [
         NxStage(compact: true, eyebrow: 'Listening', title: 'How you', accent: 'listen', lede: lede),
@@ -886,74 +893,102 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
                 ],
               ),
       ),
-      if (ref.watch(_onThisDayProvider).value case final otd? when otd.isNotEmpty) ...[
-        const NxSectionHeader('On this day'),
-        NxPanel(
-          child: Column(
-            children: [
-              for (final (i, yr) in otd.indexed)
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(
-                    border: i == otd.length - 1 ? null : Border(bottom: BorderSide(color: c.line)),
-                  ),
-                  child: Row(
-                    children: [
-                      Text('${yr.integer('year') ?? ''}', style: NxText.mono(size: 13, color: c.ink)),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          yr.list('tracks').isNotEmpty ? yr.list('tracks').first.text('name') : '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: NxText.sans(size: 13, color: c.ink2),
-                        ),
-                      ),
-                      Text(
-                        '${yr.integer('plays') ?? 0}× · ${yr.integer('minutes') ?? 0}m',
-                        style: NxText.mono(size: 12, color: c.ink3),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
+      ...switch (ref.watch(_onThisDayProvider)) {
+        AsyncError() when ref.watch(_onThisDayProvider).value == null => [
+          const NxSectionHeader('On this day'),
+          NxPanel(
+            child: Row(
+              children: [
+                Expanded(child: Text('Could not load history.', style: NxText.muted(context, size: 13))),
+                NxButton('Retry', compact: true, onPressed: () => ref.invalidate(_onThisDayProvider)),
+              ],
+            ),
           ),
-        ),
-      ],
-      if (ref.watch(_yearlyRecapProvider).value case final recap? when recap.isNotEmpty) ...[
-        const NxSectionHeader('Year by year'),
-        NxPanel(
-          child: Column(
-            children: [
-              for (final (i, yr) in recap.indexed)
-                Container(
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(
-                    border: i == recap.length - 1 ? null : Border(bottom: BorderSide(color: c.line)),
-                  ),
-                  child: Row(
-                    children: [
-                      Text('${yr.integer('year') ?? ''}', style: NxText.mono(size: 13, color: c.ink)),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          yr.obj('top_artist')?.text('name') ?? '',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: NxText.sans(size: 13, color: c.ink2),
+        ],
+        AsyncData(value: final otd) when otd.isNotEmpty => [
+          const NxSectionHeader('On this day'),
+          NxPanel(
+            child: Column(
+              children: [
+                for (final (i, yr) in otd.indexed)
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    decoration: BoxDecoration(
+                      border: i == otd.length - 1 ? null : Border(bottom: BorderSide(color: c.line)),
+                    ),
+                    child: Row(
+                      children: [
+                        Text('${yr.integer('year') ?? ''}', style: NxText.mono(size: 13, color: c.ink)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            yr.list('tracks').isNotEmpty ? yr.list('tracks').first.text('name') : '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: NxText.sans(size: 13, color: c.ink2),
+                          ),
                         ),
-                      ),
-                      Text(
-                        '${yr.integer('plays') ?? 0}× · ${yr.integer('minutes') ?? 0}m',
-                        style: NxText.mono(size: 12, color: c.ink3),
-                      ),
-                    ],
+                        Text(
+                          '${yr.integer('plays') ?? 0}× · ${yr.integer('minutes') ?? 0}m',
+                          style: NxText.mono(size: 12, color: c.ink3),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+        _ => const <Widget>[],
+      },
+      ...switch (ref.watch(_yearlyRecapProvider)) {
+        AsyncError() when ref.watch(_yearlyRecapProvider).value == null => [
+          const NxSectionHeader('Year by year'),
+          NxPanel(
+            child: Row(
+              children: [
+                Expanded(child: Text('Could not load yearly recap.', style: NxText.muted(context, size: 13))),
+                NxButton('Retry', compact: true, onPressed: () => ref.invalidate(_yearlyRecapProvider)),
+              ],
+            ),
+          ),
+        ],
+        AsyncData(value: final recap) when recap.isNotEmpty => [
+          const NxSectionHeader('Year by year'),
+          NxPanel(
+            child: Column(
+              children: [
+                for (final (i, yr) in recap.indexed)
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    decoration: BoxDecoration(
+                      border: i == recap.length - 1 ? null : Border(bottom: BorderSide(color: c.line)),
+                    ),
+                    child: Row(
+                      children: [
+                        Text('${yr.integer('year') ?? ''}', style: NxText.mono(size: 13, color: c.ink)),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            yr.obj('top_artist')?.text('name') ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: NxText.sans(size: 13, color: c.ink2),
+                          ),
+                        ),
+                        Text(
+                          '${yr.integer('plays') ?? 0}× · ${yr.integer('minutes') ?? 0}m',
+                          style: NxText.mono(size: 12, color: c.ink3),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+        _ => const <Widget>[],
+      },
     ];
   }
 }
