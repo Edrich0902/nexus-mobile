@@ -107,6 +107,32 @@ class DrinkIndexScreen extends ConsumerStatefulWidget {
 }
 
 class _DrinkIndexScreenState extends ConsumerState<DrinkIndexScreen> with DebouncedSearch {
+  String _windowFilter = '';
+  String _sortBy = '';
+
+  static ({int s, int p, int e, String status})? _drinkingWindow(Json item) {
+    final dw = item.obj('ai_analysis')?.obj('narrative')?.obj('drinking_window');
+    if (dw == null) return null;
+    final start = dw.integer('start_year');
+    final peak = dw.integer('peak_year');
+    final end = dw.integer('end_year');
+    if (start == null && peak == null && end == null) return null;
+    final s = start ?? (peak != null ? peak - 2 : end! - 4);
+    final e = end ?? (peak != null ? peak + 3 : s + 5);
+    final p = peak ?? ((s + e) / 2).round();
+    final now = DateTime.now().year;
+    final status = now < s
+        ? 'hold'
+        : now > e
+            ? 'past'
+            : (now - p).abs() <= 1
+                ? 'peak'
+                : now < p
+                    ? 'approaching'
+                    : 'soon';
+    return (s: s, p: p, e: e, status: status);
+  }
+
   Future<void> _create() async {
     final created = await showDrinkCreateSheet(context, widget.kind);
     final id = created?.integer('id');
@@ -171,22 +197,89 @@ class _DrinkIndexScreenState extends ConsumerState<DrinkIndexScreen> with Deboun
             if (kind != DrinkKind.beer) ...[const SizedBox(width: 10), const QuotaBadge()],
           ],
         ),
-        PagedPrints(
-          query: query,
-          toPrint: (i) => drinkPrint(kind, i),
-          empty: NxEmptyState(
-            title: kind.empty.title,
-            body: kind.empty.body,
-            icon: kind.icon,
-            actionLabel: kind.empty.action,
-            onAction: _create,
+        if (kind == DrinkKind.wine) ...[
+          const SizedBox(height: 10),
+          NxChipRow(
+            children: [
+              for (final (key, lbl) in const [
+                ('', 'All'),
+                ('peak', 'At peak'),
+                ('soon', 'Drink soon'),
+                ('approaching', 'Approaching'),
+                ('hold', 'Hold'),
+                ('past', 'Past peak'),
+              ])
+                NxChip(
+                  lbl,
+                  selected: _windowFilter == key,
+                  onTap: () => setState(() => _windowFilter = _windowFilter == key ? '' : key),
+                ),
+              NxChip(
+                'Peak ↑',
+                selected: _sortBy == 'peak_asc',
+                onTap: () => setState(() => _sortBy = _sortBy == 'peak_asc' ? '' : 'peak_asc'),
+              ),
+              NxChip(
+                'End ↑',
+                selected: _sortBy == 'end_asc',
+                onTap: () => setState(() => _sortBy = _sortBy == 'end_asc' ? '' : 'end_asc'),
+              ),
+            ],
           ),
-          noMatch: NxEmptyState(
-            title: 'Nothing matches “$searched”',
-            body: kind.empty.noMatch,
-            icon: LucideIcons.search,
+        ],
+        if (kind == DrinkKind.wine && (_windowFilter.isNotEmpty || _sortBy.isNotEmpty))
+          Builder(
+            builder: (context) {
+              var items = [...(all?.items ?? const <Json>[])];
+              if (_windowFilter.isNotEmpty) {
+                items = items.where((w) => _drinkingWindow(w)?.status == _windowFilter).toList();
+              }
+              if (_sortBy == 'peak_asc') {
+                items.sort((a, b) => (_drinkingWindow(a)?.p ?? 9999).compareTo(_drinkingWindow(b)?.p ?? 9999));
+              } else if (_sortBy == 'end_asc') {
+                items.sort((a, b) => (_drinkingWindow(a)?.e ?? 9999).compareTo(_drinkingWindow(b)?.e ?? 9999));
+              }
+              if (items.isEmpty) {
+                return const Padding(
+                  padding: EdgeInsets.only(top: 18),
+                  child: NxEmptyState(
+                    title: 'No wines match that window',
+                    body: 'Try another drinking window filter.',
+                    icon: LucideIcons.wine,
+                  ),
+                );
+              }
+              return Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: NxGrid(
+                  children: [
+                    for (final i in items)
+                      NxPrintCard(
+                        print: drinkPrint(kind, i),
+                        onTap: () => context.push(kind.pathFor(i.integer('id') ?? 0)),
+                      ),
+                  ],
+                ),
+              );
+            },
+          )
+        else
+          PagedPrints(
+            query: query,
+            toPrint: (i) => drinkPrint(kind, i),
+            empty: NxEmptyState(
+              title: kind.empty.title,
+              body: kind.empty.body,
+              icon: kind.icon,
+              actionLabel: kind.empty.action,
+              onAction: _create,
+            ),
+            noMatch: NxEmptyState(
+              title: 'Nothing matches “$searched”',
+              body: kind.empty.noMatch,
+              icon: LucideIcons.search,
+            ),
           ),
-        ),
       ],
     );
   }
