@@ -208,8 +208,15 @@ class _SportScreenState extends ConsumerState<SportScreen> {
 
   List<Widget> _blocks(BuildContext context, Json o) {
     final c = context.nx;
-    final upcoming = o.list('upcoming');
-    final recent = o.list('recent');
+    final allUpcoming = o.list('upcoming');
+    final allRecent = o.list('recent');
+    final seenLive = <Object?>{};
+    final live = [
+      for (final e in [...allUpcoming, ...allRecent])
+        if (e.flag('is_live') && seenLive.add(e['id'])) e,
+    ];
+    final upcoming = allUpcoming.where((e) => !e.flag('is_live')).toList();
+    final recent = allRecent.where((e) => !e.flag('is_live')).toList();
     final majors = o.list('majors');
     final tables = o.list('standings').where((b) => b.list('rows').isNotEmpty).toList();
     final leagues = o.list('leagues');
@@ -219,6 +226,7 @@ class _SportScreenState extends ConsumerState<SportScreen> {
     ];
 
     return [
+      if (live.isNotEmpty) ...[const NxSectionHeader('Live now'), ...rows(live)],
       if (upcoming.isNotEmpty) ...[const NxSectionHeader('Coming up'), ...rows(upcoming)],
       const NxSectionHeader('Results'),
       if (recent.isEmpty) Text('No results cached yet.', style: NxText.muted(context)) else ...rows(recent),
