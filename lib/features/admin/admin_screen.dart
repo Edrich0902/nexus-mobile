@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,6 +50,10 @@ final adminOverviewProvider = FutureProvider.autoDispose<Json>(
   (ref) async => asJson(await ref.watch(apiClientProvider).get('/admin/overview')),
 );
 
+final adminFailedJobProvider = FutureProvider.autoDispose.family<Json, String>(
+  (ref, uuid) async => asJson(await ref.watch(apiClientProvider).get('/admin/failed-jobs/$uuid')),
+);
+
 /// Web AdminView: server health, queue depth, and pending / failed jobs.
 /// Polls the overview every 12 seconds.
 class AdminScreen extends ConsumerStatefulWidget {
@@ -82,6 +87,22 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     ..invalidate(adminOverviewProvider)
     ..invalidate(pagedProvider(_jobs))
     ..invalidate(pagedProvider(_failed));
+
+  Future<void> _inspectFailed(String uuid) async {
+    await showNxSheet<void>(
+      context,
+      expand: true,
+      title: 'Failed job',
+      builder: (sheet) => _FailedJobSheet(
+        uuid: uuid,
+        busy: _busy != null,
+        onAction: ({required retry}) async {
+          Navigator.of(sheet).pop();
+          await _failedAction(uuid, retry: retry);
+        },
+      ),
+    );
+  }
 
   Future<void> _failedAction(String uuid, {required bool retry}) async {
     if (!retry && !await showNxConfirm(context, message: 'Forget this failed job?', confirmLabel: 'Forget')) return;
@@ -335,6 +356,12 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             detail: j.str('exception_summary'),
             actions: [
               NxIconButton(
+                LucideIcons.eye,
+                tooltip: 'Inspect job',
+                size: 34,
+                onPressed: () => _inspectFailed(j.text('uuid')),
+              ),
+              NxIconButton(
                 LucideIcons.refreshCw,
                 tooltip: 'Retry job',
                 size: 34,
@@ -473,6 +500,114 @@ class _JobRow extends StatelessWidget {
           ...actions,
         ],
       ),
+    );
+  }
+}
+
+class _FailedJobSheet extends ConsumerWidget {
+  const new({required this.uuid, required this.busy, required this.onAction});
+
+  final String uuid;
+  final bool busy;
+  final Future<void> Function({required bool retry}) onAction;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.nx;
+    final detail = ref.watch(adminFailedJobProvider(uuid));
+    return detail.when(
+      loading: () => const Center(child: NxSkeleton(height: 180, radius: NxRadius.md)),
+      error: (err, _) => NxErrorState(
+        error: err,
+        compact: true,
+        onRetry: () => ref.invalidate(adminFailedJobProvider(uuid)),
+      ),
+      data: (job) {
+        final payload = job['payload'];
+        final payloadText = payload is Map ? const JsonEncoder.withIndent('  ').convert(payload) : null;
+        return ListView(
+          children: [
+            Text(
+              shortClass(job.text('job_class')),
+              style: NxText.sans(size: 18, weight: FontWeight.w700, color: c.ink),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                _chip(context, job.text('queue')),
+                _chip(context, job.text('connection')),
+                if (job.date('failed_at') case final at?) _chip(context, formatDateTime(at)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _sectionLabel(context, 'Job class'),
+            SelectableText(job.text('job_class'), style: NxText.mono(size: 12, color: c.ink)),
+            const SizedBox(height: 12),
+            _sectionLabel(context, 'UUID'),
+            SelectableText(job.text('uuid'), style: NxText.mono(size: 12, color: c.ink2)),
+            const SizedBox(height: 14),
+            _sectionLabel(context, 'Exception'),
+            _codeBlock(context, job.text('exception')),
+            if (payloadText != null) ...[
+              const SizedBox(height: 14),
+              _sectionLabel(context, 'Payload'),
+              _codeBlock(context, payloadText),
+            ],
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: NxButton(
+                    'Retry',
+                    icon: LucideIcons.refreshCw,
+                    variant: NxButtonVariant.secondary,
+                    onPressed: busy ? null : () => onAction(retry: true),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: NxButton(
+                    'Forget',
+                    icon: LucideIcons.trash2,
+                    variant: NxButtonVariant.danger,
+                    onPressed: busy ? null : () => onAction(retry: false),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _chip(BuildContext context, String label) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(color: context.nx.tint2, borderRadius: BorderRadius.circular(NxRadius.pill)),
+    child: Text(label, style: NxText.sans(size: 11.5, color: context.nx.ink2)),
+  );
+
+  Widget _sectionLabel(BuildContext context, String label) => Padding(
+    padding: const EdgeInsets.only(bottom: 6),
+    child: Text(
+      label.toUpperCase(),
+      style: NxText.sans(size: 11, weight: FontWeight.w700, color: context.nx.ink3),
+    ),
+  );
+
+  Widget _codeBlock(BuildContext context, String text) {
+    final c = context.nx;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: c.tint,
+        borderRadius: BorderRadius.circular(NxRadius.md),
+        border: Border.all(color: c.line),
+      ),
+      child: SelectableText(text, style: NxText.mono(size: 11.5, color: c.ink)),
     );
   }
 }
