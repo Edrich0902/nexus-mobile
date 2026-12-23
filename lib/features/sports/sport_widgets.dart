@@ -184,11 +184,13 @@ class SportsEventRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                SizedBox(
-                  width: 64,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: 72),
                   child: Text(
                     scored ? '${h?.round() ?? '–'}–${a?.round() ?? '–'}' : 'vs',
                     textAlign: TextAlign.center,
+                    maxLines: 1,
+                    softWrap: false,
                     style: scored
                         ? NxText.display(size: 20, color: isLive ? c.acc : c.ink)
                         : NxText.sans(size: 13, color: c.ink3),
