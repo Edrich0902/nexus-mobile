@@ -10,6 +10,7 @@ import 'package:nexus_mobile/core/format.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
 import 'package:nexus_mobile/features/collections/collection_fields.dart';
 import 'package:nexus_mobile/features/listening/listening.dart';
+import 'package:nexus_mobile/features/listening/mood_timeline_panel.dart';
 import 'package:nexus_mobile/features/listening/player.dart';
 
 final _onThisDayProvider = FutureProvider.autoDispose<List<Json>>((ref) async {
@@ -989,6 +990,7 @@ class _SpotifyStatsScreenState extends ConsumerState<SpotifyStatsScreen> {
         ],
         _ => const <Widget>[],
       },
+      MoodTimelinePanel(range: _range),
     ];
   }
 }

@@ -48,6 +48,8 @@ class _AccountBody extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 14),
+          NxListRow(label: 'Recap', icon: LucideIcons.sparkles, onTap: () => go('/digest')),
+          NxListRow(label: 'Goals', icon: LucideIcons.target, onTap: () => go('/goals')),
           NxListRow(label: 'Profile', icon: LucideIcons.circleUser, onTap: () => go('/profile')),
           NxListRow(label: 'Signed-in devices', icon: LucideIcons.smartphone, onTap: () => go('/profile/sessions')),
           NxListRow(label: 'Admin', icon: LucideIcons.gauge, onTap: () => go('/admin')),

@@ -21,6 +21,7 @@ import 'package:nexus_mobile/features/f1/f1_screen.dart';
 import 'package:nexus_mobile/features/f1/f1_session_screen.dart';
 import 'package:nexus_mobile/features/food_drink/food_drink_screen.dart';
 import 'package:nexus_mobile/features/food_drink/pairings_screen.dart';
+import 'package:nexus_mobile/features/goals/goals_screen.dart';
 import 'package:nexus_mobile/features/home/home_screen.dart';
 import 'package:nexus_mobile/features/kitchen/discover_screen.dart';
 import 'package:nexus_mobile/features/kitchen/kitchen_screen.dart';
@@ -46,6 +47,7 @@ int _id(GoRouterState s, String name) => int.tryParse(s.pathParameters[name] ?? 
 final appRoutes = <RouteBase>[
   fadeRoute('/home', (_) => const HomeScreen()),
   fadeRoute('/digest', (_) => const DigestScreen()),
+  fadeRoute('/goals', (_) => const GoalsScreen()),
   fadeRoute(
     '/spotify',
     (_) => const ListeningScreen(),
