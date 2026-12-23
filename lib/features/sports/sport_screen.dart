@@ -40,6 +40,9 @@ class _SportScreenState extends ConsumerState<SportScreen> {
       _liveOverview = null;
       _liveTimer?.cancel();
       _liveTimer = null;
+      _teamQuery = '';
+      _selectedLeague = '';
+      _searchCtrl.clear();
     }
   }
 
