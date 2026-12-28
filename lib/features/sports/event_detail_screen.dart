@@ -98,7 +98,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        ev.boolean('is_live') ? (ev.str('live_clock') ?? 'LIVE') : isTourney ? 'TOURNAMENT' : (ev.str('status') ?? 'UPCOMING'),
+                        ev.flag('is_live') ? (ev.str('live_clock') ?? 'LIVE') : isTourney ? 'TOURNAMENT' : (ev.str('status') ?? 'UPCOMING'),
                         style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: acc),
                       ),
                       Text(ev.str('event_date') ?? 'TBD', style: NxText.mono(size: 11, color: c.ink3)),
@@ -208,12 +208,18 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       Text(ev.text('home_team'), style: NxText.mono(size: 11, weight: FontWeight.w800, color: c.acc)),
                       const SizedBox(height: 6),
                       for (final p in lineups?.list('home') ?? const <Json>[])
-                        Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('${p.text('jersey')}  ${p.text('name')} (${p.text('position')})', style: NxText.sans(size: 12.5, color: c.ink))),
+                        GestureDetector(
+                          onTap: () => context.push('/sports/teams/${Uri.encodeComponent(p.text('name'))}'),
+                          child: Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Text('${p.text('jersey')}  ${p.text('name')} (${p.text('position')})', style: NxText.sans(size: 12.5, color: c.ink))),
+                        ),
                       const SizedBox(height: 12),
                       Text(ev.text('away_team'), style: NxText.mono(size: 11, weight: FontWeight.w800, color: c.ink2)),
                       const SizedBox(height: 6),
                       for (final p in lineups?.list('away') ?? const <Json>[])
-                        Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Text('${p.text('jersey')}  ${p.text('name')} (${p.text('position')})', style: NxText.sans(size: 12.5, color: c.ink))),
+                        GestureDetector(
+                          onTap: () => context.push('/sports/teams/${Uri.encodeComponent(p.text('name'))}'),
+                          child: Padding(padding: const EdgeInsets.symmetric(vertical: 5), child: Text('${p.text('jersey')}  ${p.text('name')} (${p.text('position')})', style: NxText.sans(size: 12.5, color: c.ink))),
+                        ),
                     ],
                   ),
                 'table' => Column(
@@ -223,7 +229,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                           onTap: () => context.push('/sports/teams/${Uri.encodeComponent(r.text('team'))}'),
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-                            color: r.boolean('is_focused') ? c.acc.withValues(alpha: 0.1) : Colors.transparent,
+                            color: r.flag('is_focused') ? c.acc.withValues(alpha: 0.1) : Colors.transparent,
                             child: Row(
                               children: [
                                 SizedBox(width: 24, child: Text('${r.integer('rank') ?? '—'}', style: NxText.mono(size: 11.5, color: c.ink3))),

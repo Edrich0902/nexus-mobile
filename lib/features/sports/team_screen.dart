@@ -277,7 +277,13 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
               Column(
                 children: [
                   for (final p in roster)
-                    Container(
+                    GestureDetector(
+                      onTap: () {
+                        final pid = p.integer('id');
+                        final target = pid != null && pid > 0 ? '$pid' : p.text('name');
+                        context.push('/sports/teams/${Uri.encodeComponent(target)}');
+                      },
+                      child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 11),
                       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
                       child: Row(
@@ -297,6 +303,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                           Text(p.text('position').toUpperCase(), style: NxText.mono(size: 10, weight: FontWeight.w700, color: c.ink3)),
                         ],
                       ),
+                    ),
                     ),
                 ],
               )
