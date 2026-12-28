@@ -375,21 +375,44 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
 
   Widget _lineupRow(BuildContext context, Json p, Color accent, NexusColors c) {
     final name = p.text('name');
+    final thumb = p.str('thumb_url');
     return GestureDetector(
       onTap: () => context.push('/sports/teams/${Uri.encodeComponent(name)}'),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 11),
+        padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
         child: Row(
           children: [
-            SizedBox(width: 30, child: Text(p.str('jersey') ?? '—', textAlign: TextAlign.center, style: NxText.mono(size: 12, weight: FontWeight.w800, color: accent))),
+            SizedBox(width: 28, child: Text(p.str('jersey') ?? '—', textAlign: TextAlign.center, style: NxText.mono(size: 12, weight: FontWeight.w800, color: accent))),
             const SizedBox(width: 8),
+            ClipOval(
+              child: Container(
+                width: 32,
+                height: 32,
+                color: c.tint2,
+                alignment: Alignment.center,
+                child: thumb != null && thumb.isNotEmpty
+                    ? SizedBox.expand(child: NxImage(url: sizedImage(thumb, ImageSize.tiny)))
+                    : Text(
+                        _initials(name),
+                        style: NxText.mono(size: 10, weight: FontWeight.w800, color: c.ink3),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 10),
             Expanded(child: Text(name, style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink))),
             Text(p.text('position').toUpperCase(), style: NxText.mono(size: 10, color: c.ink3)),
           ],
         ),
       ),
     );
+  }
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (parts.isEmpty) return '—';
+    if (parts.length == 1) return parts[0].substring(0, parts[0].length >= 2 ? 2 : 1).toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
   }
 
   Widget _h2hRow(BuildContext context, Json m, NexusColors c) {
