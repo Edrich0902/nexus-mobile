@@ -269,38 +269,39 @@ class _SportScreenState extends ConsumerState<SportScreen> {
       GestureDetector(
         onTap: () => context.push('/sports/matchday'),
         child: Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.symmetric(vertical: 14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(NxRadius.xl),
-            border: Border.all(color: c.acc.withValues(alpha: 0.34)),
-            gradient: RadialGradient(
-              center: const Alignment(-0.8, 0),
-              radius: 1.4,
-              colors: [c.acc.withValues(alpha: 0.22), c.surface],
+            border: Border(
+              top: BorderSide(color: c.line),
+              bottom: BorderSide(color: c.line),
             ),
           ),
           child: Row(
             children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: live.isNotEmpty ? c.acc : c.ink3,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Text('Matchday', style: NxText.serif(size: 22, color: c.ink, height: 1.1)),
                     Text(
-                      live.isNotEmpty ? 'LIVE RIGHT NOW · ${live.length} IN PLAY' : 'BROADCAST CENTER',
-                      style: NxText.mono(size: 10, weight: FontWeight.w800, color: c.acc),
+                      live.isNotEmpty
+                          ? '${live.length} live now · scores, stats & lineups'
+                          : 'Live scores, realtime stats & upcoming fixtures',
+                      style: NxText.sans(size: 12.5, color: c.ink3),
                     ),
-                    const SizedBox(height: 4),
-                    Text('Matchday live', style: NxText.serif(size: 28, color: c.ink, height: 1.05)),
-                    const SizedBox(height: 3),
-                    Text('Scores, realtime stats & lineups', style: NxText.sans(size: 12.5, color: c.ink2)),
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                decoration: BoxDecoration(color: c.acc, borderRadius: BorderRadius.circular(999)),
-                child: Text('Enter →', style: NxText.sans(size: 12.5, weight: FontWeight.w800, color: c.amb)),
-              ),
+              Icon(LucideIcons.arrowRight, size: 16, color: c.ink2),
             ],
           ),
         ),
