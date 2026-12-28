@@ -466,31 +466,33 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Stack(
-            children: [
-              const Positioned.fill(child: CustomPaint(painter: _PitchWatermarkPainter())),
-              Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(child: Text(ev.str('league_name') ?? ev.text('sport_slug'), maxLines: 1, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 11.5, color: c.ink3))),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(color: c.acc.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _PulseDot(color: c.acc, size: 5),
-                              const SizedBox(width: 6),
-                              Text(ev.str('live_clock') ?? 'LIVE', style: NxText.mono(size: 11.5, weight: FontWeight.w800, color: c.acc)),
-                            ],
+          GestureDetector(
+            onTap: id > 0 ? () => context.push('/sports/events/$id') : null,
+            child: Stack(
+              children: [
+                const Positioned.fill(child: CustomPaint(painter: _PitchWatermarkPainter())),
+                Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(child: Text(ev.str('league_name') ?? ev.text('sport_slug'), maxLines: 1, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 11.5, color: c.ink3))),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(color: c.acc.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(999)),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                _PulseDot(color: c.acc, size: 5),
+                                const SizedBox(width: 6),
+                                Text(ev.str('live_clock') ?? 'LIVE', style: NxText.mono(size: 11.5, weight: FontWeight.w800, color: c.acc)),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
                     const SizedBox(height: 18),
                     Row(
                       children: [
@@ -565,6 +567,7 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
                 ),
               ),
             ],
+          ),
           ),
 
           // INTEGRATED LOWER DECK
