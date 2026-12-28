@@ -289,7 +289,16 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
               : focused == null
                   ? KeyedSubtree(
                       key: const ValueKey('grid'),
-                      child: Column(children: [for (final ev in live) _liveTile(context, ev)]),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final ev in live) _liveTile(context, ev),
+                          if (upcoming.isNotEmpty) ...[
+                            const NxSectionHeader('Coming up'),
+                            for (final u in upcoming) _upcomingPosterCard(context, u),
+                          ],
+                        ],
+                      ),
                     )
                   : KeyedSubtree(
                       key: ValueKey('focus-${focused.integer('id')}'),
