@@ -336,16 +336,22 @@ class _SportScreenState extends ConsumerState<SportScreen> {
           runSpacing: 8,
           children: [
             for (final l in leagues)
-              Container(
-                padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-                decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(NxRadius.pill)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TeamBadge(url: l.str('badge_url'), label: l.str('name'), size: 22),
-                    const SizedBox(width: 8),
-                    Text(l.text('name'), style: NxText.sans(size: 13, color: c.ink)),
-                  ],
+              GestureDetector(
+                onTap: () {
+                  final lid = l.integer('id');
+                  if (lid != null && lid > 0) context.push('/sports/leagues/$lid');
+                },
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
+                  decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(NxRadius.pill)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TeamBadge(url: l.str('badge_url'), label: l.str('name'), size: 22),
+                      const SizedBox(width: 8),
+                      Text(l.text('name'), style: NxText.sans(size: 13, color: c.ink)),
+                    ],
+                  ),
                 ),
               ),
           ],

@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
@@ -116,7 +117,10 @@ class SportsEventRow extends StatelessWidget {
       color: winner != null && winner != which ? c.ink3 : c.ink,
     );
 
-    return Container(
+    final eventId = e.integer('id');
+    return GestureDetector(
+      onTap: eventId == null ? null : () => context.push('/sports/events/$eventId'),
+      child: Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
         border: first ? null : Border(top: BorderSide(color: c.line)),
@@ -240,6 +244,7 @@ class SportsEventRow extends StatelessWidget {
             ),
         ],
       ),
+    ),
     );
   }
 }
@@ -279,9 +284,15 @@ class SportsTable extends StatelessWidget {
             textBaseline: TextBaseline.alphabetic,
             children: [
               Expanded(
-                child: Text(
-                  block.text('league', 'League'),
-                  style: NxText.sans(size: 16, weight: FontWeight.w600, color: c.ink),
+                child: GestureDetector(
+                  onTap: () {
+                    final lid = block.integer('league_id');
+                    if (lid != null && lid > 0) context.push('/sports/leagues/$lid');
+                  },
+                  child: Text(
+                    block.text('league', 'League'),
+                    style: NxText.sans(size: 16, weight: FontWeight.w600, color: c.ink),
+                  ),
                 ),
               ),
               if (block.str('season') case final season?) Text(season, style: NxText.mono(color: c.ink3)),
@@ -301,8 +312,10 @@ class SportsTable extends StatelessWidget {
             ],
           ),
           for (final r in rows)
-            Tooltip(
-              message: r.note,
+            GestureDetector(
+              onTap: () => context.push('/sports/teams/${Uri.encodeComponent(r.team)}'),
+              child: Tooltip(
+                message: r.note,
               triggerMode: r.note.isEmpty ? TooltipTriggerMode.manual : TooltipTriggerMode.longPress,
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 9),
@@ -348,6 +361,7 @@ class SportsTable extends StatelessWidget {
                   ],
                 ),
               ),
+            ),
             ),
         ],
       ),

@@ -10,6 +10,17 @@ final teamDetailProvider = FutureProvider.autoDispose.family<Json, String>(
   (ref, slug) async => asJson(await ref.watch(apiClientProvider).get('/sports/teams/${Uri.encodeComponent(slug)}')).obj('data') ?? const <String, dynamic>{},
 );
 
+Color _clubAccent(String name, Color fallback) {
+  final n = name.toLowerCase();
+  if (n.contains('barcelona')) return const Color(0xFFE04F5F);
+  if (n.contains('real madrid')) return const Color(0xFFE6C56F);
+  if (RegExp('arsenal|liverpool|manchester united|bayern').hasMatch(n)) return const Color(0xFFE5484D);
+  if (RegExp('chelsea|man city|manchester city|psg').hasMatch(n)) return const Color(0xFF3B82F6);
+  if (RegExp('australia|wallabies|dortmund').hasMatch(n)) return const Color(0xFFF4C542);
+  if (RegExp('springboks|south africa|ireland|celtic').hasMatch(n)) return const Color(0xFF2EA043);
+  return fallback;
+}
+
 class TeamScreen extends ConsumerStatefulWidget {
   const TeamScreen({required this.slug, super.key});
 
@@ -33,10 +44,12 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
       data: (data) {
         final profile = data.obj('profile') ?? const <String, dynamic>{};
         final standings = data.list('standings');
+        final primary = standings.firstOrNull;
         final form = data.list('form');
         final upcoming = data.list('upcoming');
         final results = data.list('results');
         final roster = data.list('roster');
+        final accent = _clubAccent(profile.text('name'), c.acc);
 
         final tabs = <String, String>{
           'fixtures': 'Fixtures',
@@ -47,7 +60,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
         final activeTab = tabs.containsKey(_tab) ? _tab : 'fixtures';
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 48),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 52),
           children: [
             GestureDetector(
               onTap: () => context.pop(),
@@ -60,105 +73,200 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
               ),
             ),
             const SizedBox(height: 12),
+
+            // Atmospheric Club Poster Hero
             Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(NxRadius.xl), border: Border.all(color: c.line)),
-              child: Row(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(NxRadius.xl),
+                border: Border.all(color: accent.withValues(alpha: 0.28)),
+                gradient: RadialGradient(
+                  center: const Alignment(-0.75, -1.1),
+                  radius: 1.5,
+                  colors: [accent.withValues(alpha: 0.26), c.surface],
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (profile.str('badge_url') != null) ...[
-                    SizedBox(width: 58, height: 58, child: NxImage(url: profile.str('badge_url'), fit: BoxFit.contain)),
-                    const SizedBox(width: 14),
-                  ],
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Row(
                       children: [
-                        Text(profile.text('kind').toUpperCase(), style: NxText.mono(size: 10, weight: FontWeight.w800, color: c.acc)),
-                        Text(profile.text('name'), style: NxText.serif(size: 26, color: c.ink)),
-                        Text([profile.str('stadium'), profile.str('country')].whereType<String>().join(' · '), style: NxText.sans(size: 12, color: c.ink3)),
-                        if (form.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Row(
+                        Container(
+                          width: 68,
+                          height: 68,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: c.amb.withValues(alpha: 0.5),
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: accent.withValues(alpha: 0.3)),
+                          ),
+                          child: profile.str('badge_url') != null
+                              ? NxImage(url: profile.str('badge_url'), fit: BoxFit.contain)
+                              : Center(child: Text(profile.text('name').substring(0, 1), style: NxText.mono(size: 20, weight: FontWeight.w800, color: accent))),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              for (final f in form)
-                                Container(
-                                  width: 19,
-                                  height: 19,
-                                  margin: const EdgeInsets.only(right: 4),
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: f.text('result') == 'W'
-                                        ? const Color(0x332EA043)
-                                        : f.text('result') == 'L'
-                                            ? const Color(0x33F85149)
-                                            : c.tint,
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                  child: Text(f.text('result'), style: NxText.mono(size: 9.5, weight: FontWeight.w800, color: c.ink)),
-                                ),
+                              Text('${profile.text('kind').toUpperCase()} · ${profile.text('sport_slug').toUpperCase()}', style: NxText.mono(size: 10, weight: FontWeight.w800, color: accent)),
+                              Text(profile.text('name'), style: NxText.serif(size: 32, color: c.ink, height: 1.05)),
+                              Text(
+                                [profile.str('stadium'), profile.str('country'), profile.str('formed_year')].whereType<String>().join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: NxText.sans(size: 12, color: c.ink2),
+                              ),
                             ],
                           ),
+                        ),
+                        if (profile.str('jersey_url') != null) ...[
+                          const SizedBox(width: 8),
+                          SizedBox(width: 48, height: 48, child: NxImage(url: profile.str('jersey_url'), fit: BoxFit.contain)),
                         ],
                       ],
                     ),
                   ),
-                ],
-              ),
-            ),
-            if (standings.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final s in standings)
+
+                  // Integrated Editorial Standing Ribbon (no awkward chip!)
+                  if (primary != null)
                     GestureDetector(
-                      onTap: () => context.push('/sports/leagues/${s.integer('league_id')}'),
+                      onTap: () => context.push('/sports/leagues/${primary.integer('league_id')}'),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                        decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999), border: Border.all(color: c.line)),
-                        child: Text('#${s.integer('rank')} · ${s.text('league_name')} · ${s.integer('points')} pts', style: NxText.mono(size: 11, weight: FontWeight.w700, color: c.acc)),
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                        decoration: BoxDecoration(
+                          color: c.amb.withValues(alpha: 0.55),
+                          border: Border(top: BorderSide(color: accent.withValues(alpha: 0.2))),
+                        ),
+                        child: Row(
+                          children: [
+                            Text('POS', style: NxText.mono(size: 9, color: c.ink3)),
+                            const SizedBox(width: 6),
+                            Text('${primary.integer('rank') ?? '—'}', style: NxText.serif(size: 28, color: accent, height: 0.95)),
+                            Container(width: 1, height: 24, margin: const EdgeInsets.symmetric(horizontal: 12), color: c.line),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(primary.text('league_name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 12.5, weight: FontWeight.w700, color: c.ink)),
+                                  Text(
+                                    '${primary.integer('played') ?? 0}P · ${primary.integer('won') ?? 0}W · ${primary.integer('drawn') ?? 0}D · ${primary.integer('lost') ?? 0}L · ${primary.integer('points') ?? 0} PTS',
+                                    style: NxText.mono(size: 10.5, color: c.ink3),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (form.isNotEmpty)
+                              Row(
+                                children: [
+                                  for (final f in form.take(3))
+                                    Container(
+                                      width: 16,
+                                      height: 16,
+                                      margin: const EdgeInsets.only(left: 3),
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: f.text('result') == 'W'
+                                            ? const Color(0x332EA043)
+                                            : f.text('result') == 'L'
+                                                ? const Color(0x33F85149)
+                                                : c.tint,
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(f.text('result'), style: NxText.mono(size: 8.5, weight: FontWeight.w800, color: c.ink)),
+                                    ),
+                                ],
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                 ],
               ),
-            ],
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                for (final entry in tabs.entries)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: GestureDetector(
+            ),
+
+            const SizedBox(height: 18),
+
+            // Clean Underline Tabs (no bracketed counts!)
+            Container(
+              decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+              child: Row(
+                children: [
+                  for (final entry in tabs.entries)
+                    GestureDetector(
                       onTap: () => setState(() => _tab = entry.key),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-                        decoration: BoxDecoration(color: activeTab == entry.key ? c.acc : c.tint, borderRadius: BorderRadius.circular(999)),
-                        child: Text(entry.value, style: NxText.sans(size: 12, weight: FontWeight.w700, color: activeTab == entry.key ? c.amb : c.ink2)),
+                        margin: const EdgeInsets.only(right: 22),
+                        padding: const EdgeInsets.only(bottom: 10),
+                        decoration: BoxDecoration(
+                          border: Border(
+                            bottom: BorderSide(
+                              color: activeTab == entry.key ? accent : Colors.transparent,
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          entry.value,
+                          style: NxText.sans(
+                            size: 13.5,
+                            weight: FontWeight.w600,
+                            color: activeTab == entry.key ? c.ink : c.ink3,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
+
+            // Seamless Open Hairline Rows (ZERO card-in-card!)
             if (activeTab == 'fixtures' || activeTab == 'results')
               Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if ((activeTab == 'fixtures' ? upcoming : results).isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Text(activeTab == 'fixtures' ? 'No upcoming fixtures scheduled yet.' : 'No recent results recorded yet.', style: NxText.sans(size: 13, color: c.ink3)),
+                    ),
                   for (final e in (activeTab == 'fixtures' ? upcoming : results))
                     GestureDetector(
                       onTap: () => context.push('/sports/events/${e.integer('id')}'),
                       child: Container(
-                        width: double.infinity,
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(NxRadius.md), border: Border.all(color: c.line)),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
                         child: Row(
                           children: [
-                            Expanded(child: Text(e.str('home_team') != null && e.str('away_team') != null ? '${e.text('home_team')} vs ${e.text('away_team')}' : e.text('name'), style: NxText.sans(size: 13, weight: FontWeight.w600, color: c.ink))),
-                            Text(
-                              e.integer('home_score') != null && e.integer('away_score') != null ? '${e.integer('home_score')}–${e.integer('away_score')}' : (e.str('event_date') ?? ''),
-                              style: NxText.mono(size: 12, weight: FontWeight.w700, color: c.acc),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    e.str('home_team') != null && e.str('away_team') != null
+                                        ? '${e.text('home_team')} vs ${e.text('away_team')}'
+                                        : e.text('name'),
+                                    style: NxText.sans(size: 14, weight: FontWeight.w600, color: c.ink),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    [e.str('event_date'), e.str('league_name')].whereType<String>().join(' · '),
+                                    style: NxText.mono(size: 11, color: c.ink3),
+                                  ),
+                                ],
+                              ),
                             ),
+                            if (e.integer('home_score') != null && e.integer('away_score') != null)
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                decoration: BoxDecoration(color: accent.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(999)),
+                                child: Text('${e.integer('home_score')}–${e.integer('away_score')}', style: NxText.mono(size: 12.5, weight: FontWeight.w800, color: accent)),
+                              )
+                            else
+                              Icon(LucideIcons.chevronRight, size: 16, color: c.ink3),
                           ],
                         ),
                       ),
@@ -166,30 +274,36 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                 ],
               )
             else if (activeTab == 'roster')
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(NxRadius.lg), border: Border.all(color: c.line)),
-                child: Column(
-                  children: [
-                    for (final p in roster)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Row(
-                          children: [
-                            SizedBox(width: 28, child: Text(p.text('jersey'), style: NxText.mono(size: 11.5, color: c.acc))),
-                            Expanded(child: Text(p.text('name'), style: NxText.sans(size: 13, weight: FontWeight.w600, color: c.ink))),
-                            Text(p.text('position'), style: NxText.sans(size: 11, color: c.ink3)),
-                          ],
-                        ),
+              Column(
+                children: [
+                  for (final p in roster)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+                      child: Row(
+                        children: [
+                          SizedBox(width: 28, child: Text(p.str('jersey') ?? '—', textAlign: TextAlign.center, style: NxText.mono(size: 12, weight: FontWeight.w800, color: accent))),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(p.text('name'), style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink)),
+                                if (p.str('nationality') != null && p.text('nationality').isNotEmpty)
+                                  Text(p.text('nationality'), style: NxText.sans(size: 11, color: c.ink3)),
+                              ],
+                            ),
+                          ),
+                          Text(p.text('position').toUpperCase(), style: NxText.mono(size: 10, weight: FontWeight.w700, color: c.ink3)),
+                        ],
                       ),
-                  ],
-                ),
+                    ),
+                ],
               )
             else
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(NxRadius.lg), border: Border.all(color: c.line)),
-                child: Text(profile.str('description') ?? 'No biography available yet.', style: NxText.sans(size: 13, color: c.ink2)),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Text(profile.str('description') ?? 'No biography available yet.', style: NxText.sans(size: 13.5, color: c.ink2)),
               ),
           ],
         );
