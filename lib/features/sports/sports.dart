@@ -26,6 +26,7 @@ enum ImageSize { tiny, small, medium }
 /// /medium (500px).
 String? sizedImage(String? url, ImageSize size) {
   if (url == null || url.isEmpty) return null;
+  if (!RegExp(r'thesportsdb\.com', caseSensitive: false).hasMatch(url)) return url;
   return '${url.replaceFirst(RegExp(r'/(tiny|small|medium)/?$'), '')}/${size.name}';
 }
 
