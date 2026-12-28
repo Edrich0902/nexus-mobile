@@ -260,10 +260,11 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                   ),
                 _ => Column(
                     children: [
-                      _infoRow(context, 'Venue', live.str('venue') ?? ev.str('venue') ?? 'TBC'),
+                      _infoRow(context, ev.text('sport_slug') == 'golf' ? 'Course' : 'Venue', live.str('venue') ?? ev.str('venue') ?? 'TBC'),
                       _infoRow(context, 'Country', ev.str('country') ?? '—'),
-                      _infoRow(context, 'Referee', live.str('referee') ?? 'Awaiting feed'),
-                      _infoRow(context, 'Competition', ev.str('league_name') ?? ev.text('sport_slug')),
+                      if (!isTourney && ev.text('sport_slug') != 'golf')
+                        _infoRow(context, 'Referee', live.str('referee') ?? 'Awaiting feed'),
+                      _infoRow(context, isTourney ? 'Tour' : 'Competition', ev.str('league_name') ?? ev.text('sport_slug')),
                     ],
                   ),
               },
