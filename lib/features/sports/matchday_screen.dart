@@ -31,6 +31,75 @@ Color _teamColor(String? name, {required bool home}) {
   return home ? const Color(0xFF4FC3B4) : const Color(0xFFCBD5E1);
 }
 
+const _tourneyGold = Color(0xFFE6B85C);
+
+bool _hasTeams(Json e) {
+  final h = e.str('home_team')?.trim() ?? '';
+  final a = e.str('away_team')?.trim() ?? '';
+  return h.isNotEmpty && a.isNotEmpty;
+}
+
+String _leagueAbbr(String? name) {
+  final clean = (name ?? '').trim();
+  if (clean.isEmpty) return 'SP';
+  if (RegExp('premier league', caseSensitive: false).hasMatch(clean)) return 'PL';
+  if (RegExp('champions league', caseSensitive: false).hasMatch(clean)) return 'UCL';
+  if (RegExp('la liga', caseSensitive: false).hasMatch(clean)) return 'LL';
+  if (RegExp('bundesliga', caseSensitive: false).hasMatch(clean)) return 'BUN';
+  if (RegExp('top 14', caseSensitive: false).hasMatch(clean)) return 'T14';
+  if (RegExp('six nations', caseSensitive: false).hasMatch(clean)) return '6N';
+  if (RegExp('united rugby', caseSensitive: false).hasMatch(clean)) return 'URC';
+  if (RegExp('pga', caseSensitive: false).hasMatch(clean)) return 'PGA';
+  if (RegExp('european tour|dp world', caseSensitive: false).hasMatch(clean)) return 'ET';
+  final words = clean.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  if (words.length >= 2) return words.take(3).map((w) => w[0]).join().toUpperCase();
+  return clean.substring(0, math.min(3, clean.length)).toUpperCase();
+}
+
+String _eventSubtitle(Json e) {
+  final parts = [e.str('venue')?.trim(), e.str('country')?.trim()].whereType<String>().where((p) => p.isNotEmpty).toList();
+  if (parts.isNotEmpty) return parts.join(' · ');
+  return e.str('league_name') ?? e.text('sport_slug');
+}
+
+String _kickoffLabel(String? iso) {
+  if (iso == null || iso.isEmpty) return 'TBD';
+  final dt = DateTime.tryParse(iso)?.toLocal();
+  if (dt == null) return 'TBD';
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  final h = dt.hour.toString().padLeft(2, '0');
+  final m = dt.minute.toString().padLeft(2, '0');
+  return '${days[dt.weekday - 1]}, ${dt.day} ${months[dt.month - 1]} · $h:$m';
+}
+
+Widget _leagueBadge({required String? url, required String? label, required bool gold, double size = 18, required dynamic c}) {
+  final tint = gold ? _tourneyGold : (c.acc as Color);
+  return Container(
+    width: size,
+    height: size,
+    padding: EdgeInsets.all(url != null ? size * 0.1 : 0),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: tint.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(size >= 36 ? 12 : 5),
+      border: Border.all(color: tint.withValues(alpha: 0.34)),
+    ),
+    child: url != null
+        ? NxImage(url: url, fit: BoxFit.contain)
+        : FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              child: Text(
+                _leagueAbbr(label),
+                style: NxText.mono(size: size >= 36 ? 12 : 8.5, weight: FontWeight.w800, color: tint),
+              ),
+            ),
+          ),
+  );
+}
+
 double _progressPct(Json e) {
   final raw = e.str('live_clock') ?? '';
   final m = RegExp(r'(\d+)').firstMatch(raw);
@@ -829,7 +898,12 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(NxRadius.sm), border: Border.all(color: c.line)),
-              child: Text('NEXT · ${_countdown(nextUp.str('starts_at'))} · ${nextUp.text('home_team')} vs ${nextUp.text('away_team')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: NxText.mono(size: 10.5, weight: FontWeight.w700, color: c.acc)),
+              child: Text(
+                'NEXT · ${_countdown(nextUp.str('starts_at'))} · ${_hasTeams(nextUp) ? "${nextUp.text('home_team')} vs ${nextUp.text('away_team')}" : nextUp.text('name')}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: NxText.mono(size: 10.5, weight: FontWeight.w700, color: c.acc),
+              ),
             ),
           ],
         ],
@@ -842,6 +916,7 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
     if (upcoming.isEmpty) return Text('Upcoming fixtures will appear here after the next sync.', style: NxText.muted(context));
     final first = upcoming.first;
     final rest = upcoming.skip(1).toList();
+    final firstIsTourney = !_hasTeams(first);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -849,47 +924,240 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: c.surface,
+            gradient: firstIsTourney
+                ? RadialGradient(
+                    center: const Alignment(0, -1.2),
+                    radius: 1.3,
+                    colors: [_tourneyGold.withValues(alpha: 0.16), Colors.transparent],
+                  )
+                : null,
             borderRadius: BorderRadius.circular(NxRadius.xl),
-            border: Border.all(color: c.acc.withValues(alpha: 0.28)),
+            border: Border.all(color: (firstIsTourney ? _tourneyGold : c.acc).withValues(alpha: 0.28)),
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(first.str('league_name') ?? first.text('sport_slug'), style: NxText.sans(size: 11.5, color: c.ink3)),
-                  Text(_countdown(first.str('starts_at')), style: NxText.mono(size: 11, weight: FontWeight.w700, color: c.acc)),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        _leagueBadge(
+                          url: first.str('league_badge_url'),
+                          label: first.str('league_name') ?? first.text('sport_slug'),
+                          gold: firstIsTourney,
+                          c: c,
+                        ),
+                        const SizedBox(width: 7),
+                        Expanded(
+                          child: Text(
+                            first.str('league_name') ?? first.text('sport_slug'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: NxText.sans(size: 11.5, color: c.ink3),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  if (firstIsTourney)
+                    _typeTag('TOURNAMENT')
+                  else
+                    Text(_countdown(first.str('starts_at')), style: NxText.mono(size: 11, weight: FontWeight.w700, color: c.acc)),
                 ],
               ),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(child: _tileSide(first.str('home_badge_url'), first.text('home_team'), c.ink)),
-                  Text('vs', style: NxText.serif(size: 28, color: c.acc)),
-                  Expanded(child: _tileSide(first.str('away_badge_url'), first.text('away_team'), c.ink)),
-                ],
-              ),
+              if (firstIsTourney)
+                Row(
+                  children: [
+                    _leagueBadge(
+                      url: first.str('league_badge_url'),
+                      label: first.str('league_name') ?? first.text('sport_slug'),
+                      gold: true,
+                      size: 56,
+                      c: c,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(first.text('name'), style: NxText.serif(size: 26, color: c.ink)),
+                          const SizedBox(height: 3),
+                          Text(_eventSubtitle(first), style: NxText.sans(size: 12.5, color: c.ink2)),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Text(_countdown(first.str('starts_at')), style: NxText.mono(size: 13, weight: FontWeight.w700, color: _tourneyGold)),
+                              const SizedBox(width: 10),
+                              Text(_kickoffLabel(first.str('starts_at')), style: NxText.mono(size: 11, color: c.ink3)),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              else ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: _posterSide(first.str('home_badge_url'), first.text('home_team'), c, size: 46)),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10, left: 6, right: 6),
+                      child: Text('vs', style: NxText.serif(size: 28, color: c.acc)),
+                    ),
+                    Expanded(child: _posterSide(first.str('away_badge_url'), first.text('away_team'), c, size: 46)),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Center(child: Text(_kickoffLabel(first.str('starts_at')), style: NxText.mono(size: 11, color: c.ink3))),
+              ],
             ],
           ),
         ),
         if (rest.isNotEmpty) ...[
           const SizedBox(height: 14),
-          for (final u in rest)
-            Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(NxRadius.md), border: Border.all(color: c.line)),
-              child: Row(
-                children: [
-                  Expanded(child: Text('${u.text('home_team')} vs ${u.text('away_team')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink))),
-                  Text(_countdown(u.str('starts_at')), style: NxText.mono(size: 11, weight: FontWeight.w700, color: c.acc)),
-                ],
-              ),
-            ),
+          for (final u in rest) _upcomingPosterCard(context, u),
         ],
       ],
     );
   }
+
+  Widget _upcomingPosterCard(BuildContext context, Json u) {
+    final c = context.nx;
+    final isTourney = !_hasTeams(u);
+    final accent = isTourney ? _tourneyGold : c.acc;
+    final leagueLabel = u.str('league_name') ?? u.text('sport_slug');
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 13),
+      decoration: BoxDecoration(
+        color: c.surface,
+        gradient: isTourney
+            ? RadialGradient(
+                center: Alignment.topRight,
+                radius: 1.2,
+                colors: [_tourneyGold.withValues(alpha: 0.11), Colors.transparent],
+              )
+            : null,
+        borderRadius: BorderRadius.circular(NxRadius.lg),
+        border: Border.all(color: isTourney ? _tourneyGold.withValues(alpha: 0.24) : c.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Row(
+                  children: [
+                    _leagueBadge(url: u.str('league_badge_url'), label: leagueLabel, gold: isTourney, c: c),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        leagueLabel.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: NxText.sans(size: 10.5, weight: FontWeight.w600, color: c.ink3),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(_countdown(u.str('starts_at')), style: NxText.mono(size: 11, weight: FontWeight.w700, color: accent)),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (isTourney)
+            Column(
+              children: [
+                _leagueBadge(url: u.str('league_badge_url'), label: leagueLabel, gold: true, size: 42, c: c),
+                const SizedBox(height: 8),
+                Text(
+                  u.text('name'),
+                  textAlign: TextAlign.center,
+                  style: NxText.serif(size: 21, color: c.ink),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  _eventSubtitle(u),
+                  textAlign: TextAlign.center,
+                  style: NxText.sans(size: 12, color: c.ink3),
+                ),
+              ],
+            )
+          else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _posterSide(u.str('home_badge_url'), u.text('home_team'), c)),
+                Padding(
+                  padding: const EdgeInsets.only(top: 7, left: 6, right: 6),
+                  child: Text('vs', style: NxText.serif(size: 22, color: c.acc)),
+                ),
+                Expanded(child: _posterSide(u.str('away_badge_url'), u.text('away_team'), c)),
+              ],
+            ),
+          const SizedBox(height: 13),
+          Container(
+            padding: const EdgeInsets.only(top: 10),
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line))),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(_kickoffLabel(u.str('starts_at')), style: NxText.mono(size: 11, color: c.ink3)),
+                if (isTourney) _typeTag('TOURNAMENT'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _posterSide(String? img, String name, dynamic c, {double size = 38}) {
+    final abbr = name.trim().isEmpty ? '—' : name.trim().substring(0, math.min(3, name.trim().length)).toUpperCase();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: size,
+          height: size,
+          padding: const EdgeInsets.all(5),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: c.tint as Color,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: c.line as Color),
+          ),
+          child: img != null
+              ? NxImage(url: img, fit: BoxFit.contain)
+              : Text(abbr, style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: c.ink as Color)),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          name,
+          textAlign: TextAlign.center,
+          style: NxText.sans(size: 13, weight: FontWeight.w600, color: c.ink as Color),
+        ),
+      ],
+    );
+  }
+
+  Widget _typeTag(String label) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+    decoration: BoxDecoration(
+      color: _tourneyGold.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: _tourneyGold.withValues(alpha: 0.3)),
+    ),
+    child: Text(label, style: NxText.mono(size: 9, weight: FontWeight.w700, color: _tourneyGold)),
+  );
 
   double _pct(double h, double a) {
     final tot = h + a;
@@ -963,24 +1231,64 @@ class _TickerRail extends StatelessWidget {
                 ),
               ),
             for (final u in upcoming)
-              _chip(
-                badge: 'NEXT',
-                badgeColor: const Color(0x33F2C46B),
-                badgeInk: const Color(0xFFF2C46B),
-                home: u.text('home_team'),
-                away: u.text('away_team'),
-                homeImg: u.str('home_badge_url'),
-                awayImg: u.str('away_badge_url'),
-                mid: 'vs',
-                tail: _countdown(u.str('starts_at')),
-                c: c,
-                live: false,
-              ),
+              _hasTeams(u)
+                  ? _chip(
+                      badge: 'NEXT',
+                      badgeColor: const Color(0x33F2C46B),
+                      badgeInk: const Color(0xFFF2C46B),
+                      home: u.text('home_team'),
+                      away: u.text('away_team'),
+                      homeImg: u.str('home_badge_url'),
+                      awayImg: u.str('away_badge_url'),
+                      mid: 'vs',
+                      tail: _countdown(u.str('starts_at')),
+                      c: c,
+                      live: false,
+                    )
+                  : _tourneyChip(
+                      title: u.text('name'),
+                      img: u.str('league_badge_url'),
+                      leagueLabel: u.str('league_name') ?? u.text('sport_slug'),
+                      tail: _countdown(u.str('starts_at')),
+                      c: c,
+                    ),
           ],
         ),
       ),
     );
   }
+
+  Widget _tourneyChip({
+    required String title,
+    required String? img,
+    required String leagueLabel,
+    required String tail,
+    required dynamic c,
+  }) => Container(
+    margin: const EdgeInsets.only(right: 8),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(
+      color: _tourneyGold.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: _tourneyGold.withValues(alpha: 0.34)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+          decoration: BoxDecoration(color: _tourneyGold.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(999)),
+          child: Text('EVENT', style: NxText.mono(size: 8.5, weight: FontWeight.w800, color: _tourneyGold)),
+        ),
+        const SizedBox(width: 6),
+        _leagueBadge(url: img, label: leagueLabel, gold: true, size: 16, c: c),
+        const SizedBox(width: 5),
+        Text(title, style: NxText.sans(size: 11, weight: FontWeight.w700, color: c.ink as Color)),
+        const SizedBox(width: 6),
+        Text(tail, style: NxText.mono(size: 9.5, weight: FontWeight.w700, color: _tourneyGold)),
+      ],
+    ),
+  );
 
   Widget _chip({
     required String badge,
