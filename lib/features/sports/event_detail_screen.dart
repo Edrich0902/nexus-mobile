@@ -287,7 +287,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
             padding: const EdgeInsets.all(6),
             alignment: Alignment.center,
             decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.line)),
-            child: badge != null ? NxImage(url: badge, fit: BoxFit.contain) : Text((name ?? '—').substring(0, 1), style: NxText.mono(size: 14, weight: FontWeight.w800, color: c.ink)),
+            child: badge != null
+                ? NxImage(url: badge, fit: BoxFit.contain)
+                : Text(
+                    (name ?? '').trim().isEmpty ? '—' : name!.trim()[0].toUpperCase(),
+                    style: NxText.mono(size: 14, weight: FontWeight.w800, color: c.ink),
+                  ),
           ),
           const SizedBox(height: 8),
           Text(name ?? '—', textAlign: TextAlign.center, style: NxText.serif(size: 19, color: c.ink)),

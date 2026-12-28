@@ -109,7 +109,12 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                           ),
                           child: profile.str('badge_url') != null
                               ? NxImage(url: profile.str('badge_url'), fit: BoxFit.contain)
-                              : Center(child: Text(profile.text('name').substring(0, 1), style: NxText.mono(size: 20, weight: FontWeight.w800, color: accent))),
+                              : Center(
+                                  child: Text(
+                                    profile.text('name').trim().isEmpty ? '—' : profile.text('name').trim()[0].toUpperCase(),
+                                    style: NxText.mono(size: 20, weight: FontWeight.w800, color: accent),
+                                  ),
+                                ),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
