@@ -388,6 +388,32 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
                   ),
                   const SizedBox(height: 14),
                   Row(
+                    children: [
+                      Text('KO', style: NxText.mono(size: 9.5, weight: FontWeight.w700, color: c.ink3)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: LinearProgressIndicator(
+                                value: _progressPct(ev),
+                                minHeight: 4,
+                                backgroundColor: c.tint,
+                                color: c.acc,
+                              ),
+                            ),
+                            Container(width: 1, height: 8, color: c.lineStrong),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(ev.text('sport_slug') == 'rugby' ? "80'" : "90'", style: NxText.mono(size: 9.5, weight: FontWeight.w700, color: c.ink3)),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(child: Text(ev.str('venue') ?? ev.text('sport_slug'), maxLines: 1, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 11.5, color: c.ink3))),
@@ -397,7 +423,6 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
                 ],
               ),
             ),
-            LinearProgressIndicator(value: _progressPct(ev), minHeight: 3, backgroundColor: c.tint, color: c.acc),
           ],
         ),
       ),
