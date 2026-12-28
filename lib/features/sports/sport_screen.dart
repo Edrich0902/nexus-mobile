@@ -269,21 +269,23 @@ class _SportScreenState extends ConsumerState<SportScreen> {
       GestureDetector(
         onTap: () => context.push('/sports/matchday'),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
-            border: Border(
-              top: BorderSide(color: c.line),
-              bottom: BorderSide(color: c.line),
-            ),
+            color: c.surface,
+            borderRadius: BorderRadius.circular(NxRadius.lg),
+            border: Border.all(color: c.acc.withValues(alpha: 0.26)),
           ),
           child: Row(
             children: [
               Container(
-                width: 7,
-                height: 7,
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                  color: live.isNotEmpty ? c.acc : c.ink3,
-                  shape: BoxShape.circle,
+                  color: c.acc.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  live.isNotEmpty ? '${live.length} LIVE' : 'MATCHDAY',
+                  style: NxText.mono(size: 9.5, weight: FontWeight.w800, color: c.acc),
                 ),
               ),
               const SizedBox(width: 12),
@@ -291,17 +293,21 @@ class _SportScreenState extends ConsumerState<SportScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Matchday', style: NxText.serif(size: 22, color: c.ink, height: 1.1)),
-                    Text(
-                      live.isNotEmpty
-                          ? '${live.length} live now · scores, stats & lineups'
-                          : 'Live scores, realtime stats & upcoming fixtures',
-                      style: NxText.sans(size: 12.5, color: c.ink3),
-                    ),
+                    Text('Live scores & match center', style: NxText.sans(size: 14, weight: FontWeight.w600, color: c.ink)),
+                    Text('Stats, lineups, standings & fixtures', style: NxText.sans(size: 12, color: c.ink3)),
                   ],
                 ),
               ),
-              Icon(LucideIcons.arrowRight, size: 16, color: c.ink2),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: c.tint2,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: c.lineStrong),
+                ),
+                child: Text('Open →', style: NxText.sans(size: 12, weight: FontWeight.w600, color: c.ink)),
+              ),
             ],
           ),
         ),
