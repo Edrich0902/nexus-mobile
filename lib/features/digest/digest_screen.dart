@@ -485,7 +485,14 @@ class _DigestScreenState extends ConsumerState<DigestScreen> {
                       child: ClipOval(child: SizedBox(width: 68, height: 68, child: NxImage(url: img))),
                     )
                   else
-                    CircleAvatar(radius: 34, backgroundColor: Colors.white24, child: Text(topArtist.text('name')[0].toUpperCase(), style: NxText.sans(size: 26, weight: FontWeight.w800, color: Colors.white))),
+                    CircleAvatar(
+                      radius: 34,
+                      backgroundColor: Colors.white24,
+                      child: Text(
+                        topArtist.text('name').isNotEmpty ? topArtist.text('name')[0].toUpperCase() : '?',
+                        style: NxText.sans(size: 26, weight: FontWeight.w800, color: Colors.white),
+                      ),
+                    ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(

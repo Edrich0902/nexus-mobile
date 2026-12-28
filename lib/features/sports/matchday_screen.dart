@@ -67,15 +67,18 @@ class MatchdayScreen extends ConsumerStatefulWidget {
   ConsumerState<MatchdayScreen> createState() => _MatchdayScreenState();
 }
 
-class _MatchdayScreenState extends ConsumerState<MatchdayScreen> {
+class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBindingObserver {
   int? _focusedId;
   String _tab = 'stats';
   Timer? _poll;
+  bool _isResumed = true;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _poll = Timer.periodic(const Duration(seconds: 25), (_) {
+      if (!_isResumed) return;
       ref.invalidate(matchdayProvider);
       if (_focusedId case final id?) {
         ref.invalidate(matchdayStatsProvider(id));
@@ -84,7 +87,13 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _isResumed = state == AppLifecycleState.resumed;
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _poll?.cancel();
     super.dispose();
   }
