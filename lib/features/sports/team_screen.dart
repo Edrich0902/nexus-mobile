@@ -43,6 +43,8 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
       error: (e, _) => NxErrorState(error: e, onRetry: () => ref.invalidate(teamDetailProvider(widget.slug))),
       data: (data) {
         final profile = data.obj('profile') ?? const <String, dynamic>{};
+        final vitals = profile.obj('vitals');
+        final playerStats = data.list('player_stats');
         final standings = data.list('standings');
         final primary = standings.firstOrNull;
         final form = data.list('form');
@@ -52,12 +54,15 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
         final accent = _clubAccent(profile.text('name'), c.acc);
 
         final tabs = <String, String>{
+          if (playerStats.isNotEmpty) 'stats': 'Stats',
           'fixtures': 'Fixtures',
           'results': 'Results',
           if (roster.isNotEmpty) 'roster': 'Squad',
           'about': 'About',
         };
-        final activeTab = tabs.containsKey(_tab) ? _tab : 'fixtures';
+        final activeTab = tabs.containsKey(_tab)
+            ? _tab
+            : (playerStats.isNotEmpty ? 'stats' : 'fixtures');
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 52),
@@ -182,6 +187,26 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                           ],
                         ),
                       ),
+                    )
+                  else if (profile.text('kind') == 'player' && vitals != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+                      decoration: BoxDecoration(
+                        color: c.amb.withValues(alpha: 0.55),
+                        border: Border(top: BorderSide(color: accent.withValues(alpha: 0.2))),
+                      ),
+                      child: Wrap(
+                        spacing: 18,
+                        runSpacing: 10,
+                        children: [
+                          if (vitals.str('number') != null && vitals.text('number').isNotEmpty) _vital('NO.', vitals.text('number'), accent, c.ink3),
+                          if (vitals.str('position') != null && vitals.text('position').isNotEmpty) _vital('POS', vitals.text('position'), c.ink, c.ink3),
+                          if (vitals.str('height') != null && vitals.text('height').isNotEmpty) _vital('HEIGHT', vitals.text('height'), c.ink, c.ink3),
+                          if (vitals.str('weight') != null && vitals.text('weight').isNotEmpty) _vital('WEIGHT', vitals.text('weight'), c.ink, c.ink3),
+                          if (vitals.str('foot') != null && vitals.text('foot').isNotEmpty) _vital('FOOT', vitals.text('foot'), c.ink, c.ink3),
+                          if (vitals.str('value') != null && vitals.text('value').isNotEmpty) _vital('VALUE', vitals.text('value'), accent, c.ink3),
+                        ],
+                      ),
                     ),
                 ],
               ),
@@ -224,7 +249,43 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
             const SizedBox(height: 6),
 
             // Seamless Open Hairline Rows (ZERO card-in-card!)
-            if (activeTab == 'fixtures' || activeTab == 'results')
+            if (activeTab == 'stats')
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final cat in playerStats) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8, bottom: 6),
+                      child: Text(cat.text('title').toUpperCase(), style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: accent)),
+                    ),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: DataTable(
+                        columnSpacing: 18,
+                        headingRowHeight: 34,
+                        dataRowMinHeight: 38,
+                        dataRowMaxHeight: 42,
+                        columns: [
+                          DataColumn(label: Text('SEASON', style: NxText.mono(size: 10, color: c.ink3))),
+                          for (final lbl in (cat['labels'] as List?) ?? const [])
+                            DataColumn(label: Text('$lbl', style: NxText.mono(size: 10, color: c.ink3))),
+                        ],
+                        rows: [
+                          for (final row in cat.list('rows'))
+                            DataRow(
+                              cells: [
+                                DataCell(Text(row.text('season'), style: NxText.mono(size: 12, weight: FontWeight.w700, color: c.ink))),
+                                for (final val in (row['stats'] as List?) ?? const [])
+                                  DataCell(Text('$val', style: NxText.mono(size: 12, color: c.ink2))),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              )
+            else if (activeTab == 'fixtures' || activeTab == 'results')
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -317,4 +378,13 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
       },
     );
   }
+
+  Widget _vital(String label, String value, Color valColor, Color lblColor) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text(label, style: NxText.mono(size: 9, color: lblColor)),
+      Text(value, style: NxText.sans(size: 12.5, weight: FontWeight.w700, color: valColor)),
+    ],
+  );
 }
