@@ -94,18 +94,6 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GestureDetector(
-          onTap: () => context.pop(),
-          child: Row(
-            children: [
-              Icon(LucideIcons.arrowLeft, size: 15, color: c.ink2),
-              const SizedBox(width: 6),
-              Text(profile.str('league_name') ?? 'Back', style: NxText.sans(size: 13, weight: FontWeight.w600, color: c.ink2)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 14),
-
         // Atmospheric Club Poster Hero
         Container(
           clipBehavior: Clip.antiAlias,

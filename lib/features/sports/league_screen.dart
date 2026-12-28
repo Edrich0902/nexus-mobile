@@ -63,18 +63,6 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GestureDetector(
-          onTap: () => context.pop(),
-          child: Row(
-            children: [
-              Icon(LucideIcons.arrowLeft, size: 15, color: c.ink2),
-              const SizedBox(width: 6),
-              Text(league.str('sport_slug') ?? 'Sports', style: NxText.sans(size: 13, weight: FontWeight.w600, color: c.ink2)),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
         // Open Poster Hero
         Row(
           children: [

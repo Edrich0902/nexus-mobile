@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexus_mobile/core/api/api_client.dart';
 import 'package:nexus_mobile/core/api/json.dart';
@@ -103,41 +102,29 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Top nav bar
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            GestureDetector(
-              onTap: () => context.pop(),
-              child: Row(
-                children: [
-                  Icon(LucideIcons.arrowLeft, size: 15, color: c.ink2),
-                  const SizedBox(width: 6),
-                  Text('Back', style: NxText.sans(size: 13, weight: FontWeight.w600, color: c.ink2)),
-                ],
-              ),
-            ),
-            if (leagueId != null && leagueId > 0)
-              GestureDetector(
-                onTap: () => context.push('/sports/leagues/$leagueId'),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999), border: Border.all(color: c.line)),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (ev.str('league_badge_url') != null) ...[
-                        SizedBox(width: 15, height: 15, child: NxImage(url: sizedImage(ev.str('league_badge_url'), ImageSize.tiny), fit: BoxFit.contain)),
-                        const SizedBox(width: 6),
-                      ],
-                      Text(ev.str('league_name') ?? ev.text('sport_slug'), style: NxText.sans(size: 11.5, weight: FontWeight.w600, color: acc)),
+        if (leagueId != null && leagueId > 0) ...[
+          Align(
+            alignment: Alignment.centerRight,
+            child: GestureDetector(
+              onTap: () => context.push('/sports/leagues/$leagueId'),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999), border: Border.all(color: c.line)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (ev.str('league_badge_url') != null) ...[
+                      SizedBox(width: 15, height: 15, child: NxImage(url: sizedImage(ev.str('league_badge_url'), ImageSize.tiny), fit: BoxFit.contain)),
+                      const SizedBox(width: 6),
                     ],
-                  ),
+                    Text(ev.str('league_name') ?? ev.text('sport_slug'), style: NxText.sans(size: 11.5, weight: FontWeight.w600, color: acc)),
+                  ],
                 ),
               ),
-          ],
-        ),
-        const SizedBox(height: 16),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
 
         // Dual-color Open Poster Hero (flat floating crests)
         Container(

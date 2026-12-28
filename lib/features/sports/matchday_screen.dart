@@ -955,10 +955,13 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
     final first = upcoming.first;
     final rest = upcoming.skip(1).toList();
     final firstIsTourney = !_hasTeams(first);
+    final firstId = first.integer('id');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
+        GestureDetector(
+          onTap: firstId != null && firstId > 0 ? () => context.push('/sports/events/$firstId') : null,
+          child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             color: c.surface,
@@ -1055,6 +1058,7 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
               ],
             ],
           ),
+        ),
         ),
         if (rest.isNotEmpty) ...[
           const SizedBox(height: 14),
