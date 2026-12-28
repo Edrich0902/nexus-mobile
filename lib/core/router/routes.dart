@@ -37,8 +37,11 @@ import 'package:nexus_mobile/features/listening/spotify_stats_screen.dart';
 import 'package:nexus_mobile/features/media/media_vault_screen.dart';
 import 'package:nexus_mobile/features/profile/profile_screen.dart';
 import 'package:nexus_mobile/features/profile/sessions_screen.dart';
+import 'package:nexus_mobile/features/sports/event_detail_screen.dart';
+import 'package:nexus_mobile/features/sports/league_screen.dart';
 import 'package:nexus_mobile/features/sports/matchday_screen.dart';
 import 'package:nexus_mobile/features/sports/sport_screen.dart';
+import 'package:nexus_mobile/features/sports/team_screen.dart';
 import 'package:nexus_mobile/shell/more_screen.dart';
 
 int _id(GoRouterState s, String name) => int.tryParse(s.pathParameters[name] ?? '') ?? 0;
@@ -167,6 +170,9 @@ final appRoutes = <RouteBase>[
     redirect: (_, s) => s.uri.path == '/sports' || s.uri.path == '/sports/' ? '/sports/football' : null,
     routes: [
       fadeRoute('matchday', (_) => const MatchdayScreen()),
+      fadeRoute('events/:id', (s) => EventDetailScreen(eventId: _id(s, 'id'))),
+      fadeRoute('leagues/:id', (s) => LeagueScreen(leagueId: _id(s, 'id'))),
+      fadeRoute('teams/:slug', (s) => TeamScreen(slug: s.pathParameters['slug'] ?? '')),
       fadeRoute(':sport', (s) => SportScreen(sport: s.pathParameters['sport'] ?? 'football')),
     ],
   ),

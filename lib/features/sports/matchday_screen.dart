@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexus_mobile/core/api/api_client.dart';
@@ -1065,7 +1066,10 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
     final isTourney = !_hasTeams(u);
     final accent = isTourney ? _tourneyGold : c.acc;
     final leagueLabel = u.str('league_name') ?? u.text('sport_slug');
-    return Container(
+    final eventId = u.integer('id');
+    return GestureDetector(
+      onTap: eventId == null ? null : () => context.push('/sports/events/$eventId'),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 13),
       decoration: BoxDecoration(
@@ -1151,6 +1155,7 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
           ),
         ],
       ),
+    ),
     );
   }
 
