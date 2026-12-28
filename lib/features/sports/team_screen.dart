@@ -143,7 +143,10 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                   // Integrated Editorial Standing Ribbon (no awkward chip!)
                   if (primary != null)
                     GestureDetector(
-                      onTap: () => context.push('/sports/leagues/${primary.integer('league_id')}'),
+                      onTap: () {
+                        final lid = primary.integer('league_id');
+                        if (lid != null && lid > 0) context.push('/sports/leagues/$lid');
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
                         decoration: BoxDecoration(
@@ -301,7 +304,10 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                     ),
                   for (final e in (activeTab == 'fixtures' ? upcoming : results))
                     GestureDetector(
-                      onTap: () => context.push('/sports/events/${e.integer('id')}'),
+                      onTap: () {
+                        final eid = e.integer('id');
+                        if (eid != null && eid > 0) context.push('/sports/events/$eid');
+                      },
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),

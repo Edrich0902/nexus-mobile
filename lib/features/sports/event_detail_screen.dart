@@ -245,7 +245,10 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                     children: [
                       for (final m in h2h)
                         GestureDetector(
-                          onTap: () => context.push('/sports/events/${m.integer('id')}'),
+                          onTap: () {
+                            final mid = m.integer('id');
+                            if (mid != null && mid > 0) context.push('/sports/events/$mid');
+                          },
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 7),
                             child: Row(
