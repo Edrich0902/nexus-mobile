@@ -1064,6 +1064,8 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
   Widget _upcomingPosterCard(BuildContext context, Json u) {
     final c = context.nx;
     final isTourney = !_hasTeams(u);
+    final hc = isTourney ? _tourneyGold : _teamColor(u.str('home_team'), home: true);
+    final ac = isTourney ? _tourneyGold : _teamColor(u.str('away_team'), home: false);
     final accent = isTourney ? _tourneyGold : c.acc;
     final leagueLabel = u.str('league_name') ?? u.text('sport_slug');
     final eventId = u.integer('id');
@@ -1074,15 +1076,13 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 13),
       decoration: BoxDecoration(
         color: c.surface,
-        gradient: isTourney
-            ? RadialGradient(
-                center: Alignment.topRight,
-                radius: 1.2,
-                colors: [_tourneyGold.withValues(alpha: 0.11), Colors.transparent],
-              )
-            : null,
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [hc.withValues(alpha: 0.16), c.surface, ac.withValues(alpha: 0.16)],
+        ),
         borderRadius: BorderRadius.circular(NxRadius.lg),
-        border: Border.all(color: isTourney ? _tourneyGold.withValues(alpha: 0.24) : c.line),
+        border: Border.all(color: (isTourney ? _tourneyGold : hc).withValues(alpha: 0.28)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1164,19 +1164,14 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
+        SizedBox(
           width: size,
           height: size,
-          padding: const EdgeInsets.all(5),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: c.tint as Color,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: c.line as Color),
+          child: Center(
+            child: img != null
+                ? NxImage(url: img, fit: BoxFit.contain)
+                : Text(abbr, style: NxText.mono(size: 13, weight: FontWeight.w800, color: _teamColor(name, home: true))),
           ),
-          child: img != null
-              ? NxImage(url: img, fit: BoxFit.contain)
-              : Text(abbr, style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: c.ink as Color)),
         ),
         const SizedBox(height: 8),
         Text(
