@@ -266,6 +266,53 @@ class _SportScreenState extends ConsumerState<SportScreen> {
 
     return [
       const SizedBox(height: 16),
+      GestureDetector(
+        onTap: () => context.push('/sports/matchday'),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(NxRadius.lg),
+            border: Border.all(color: c.acc.withValues(alpha: 0.26)),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: c.acc.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  live.isNotEmpty ? '${live.length} LIVE' : 'MATCHDAY',
+                  style: NxText.mono(size: 9.5, weight: FontWeight.w800, color: c.acc),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Live scores & match center', style: NxText.sans(size: 14, weight: FontWeight.w600, color: c.ink)),
+                    Text('Stats, lineups, standings & fixtures', style: NxText.sans(size: 12, color: c.ink3)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: c.tint2,
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(color: c.lineStrong),
+                ),
+                child: Text('Open →', style: NxText.sans(size: 12, weight: FontWeight.w600, color: c.ink)),
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
       TextField(
         controller: _searchCtrl,
         onChanged: (v) => setState(() => _teamQuery = v),
@@ -336,16 +383,22 @@ class _SportScreenState extends ConsumerState<SportScreen> {
           runSpacing: 8,
           children: [
             for (final l in leagues)
-              Container(
-                padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
-                decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(NxRadius.pill)),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TeamBadge(url: l.str('badge_url'), label: l.str('name'), size: 22),
-                    const SizedBox(width: 8),
-                    Text(l.text('name'), style: NxText.sans(size: 13, color: c.ink)),
-                  ],
+              GestureDetector(
+                onTap: () {
+                  final lid = l.integer('id');
+                  if (lid != null && lid > 0) context.push('/sports/leagues/$lid');
+                },
+                child: Container(
+                  padding: const EdgeInsets.fromLTRB(6, 6, 12, 6),
+                  decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(NxRadius.pill)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TeamBadge(url: l.str('badge_url'), label: l.str('name'), size: 22),
+                      const SizedBox(width: 8),
+                      Text(l.text('name'), style: NxText.sans(size: 13, color: c.ink)),
+                    ],
+                  ),
                 ),
               ),
           ],
