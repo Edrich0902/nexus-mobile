@@ -451,15 +451,11 @@ class _SportScreenState extends ConsumerState<SportScreen> {
         const NxSectionHeader('Coming up'),
         ...rows(_showAllUpcoming ? upcoming : upcoming.take(5).toList()),
         if (upcoming.length > 5)
-          GestureDetector(
+          _ledgerActionRow(
+            label: _showAllUpcoming ? 'Show less' : 'Show all ${upcoming.length} upcoming',
+            icon: _showAllUpcoming ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+            c: c,
             onTap: () => setState(() => _showAllUpcoming = !_showAllUpcoming),
-            child: Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(
-                _showAllUpcoming ? 'Show less' : 'Show all (${upcoming.length}) →',
-                style: NxText.mono(size: 11, weight: FontWeight.w700, color: c.acc),
-              ),
-            ),
           ),
       ],
       if (_filters.status != 'upcoming') const NxSectionHeader('Results'),
@@ -469,15 +465,11 @@ class _SportScreenState extends ConsumerState<SportScreen> {
         else ...[
           ...rows(_showAllRecent ? recent : recent.take(5).toList()),
           if (recent.length > 5)
-            GestureDetector(
+            _ledgerActionRow(
+              label: _showAllRecent ? 'Show less' : 'Show all ${recent.length} results',
+              icon: _showAllRecent ? LucideIcons.chevronUp : LucideIcons.chevronDown,
+              c: c,
               onTap: () => setState(() => _showAllRecent = !_showAllRecent),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 10),
-                child: Text(
-                  _showAllRecent ? 'Show less' : 'Show all (${recent.length}) →',
-                  style: NxText.mono(size: 11, weight: FontWeight.w700, color: c.acc),
-                ),
-              ),
             ),
         ],
       if (majors.isNotEmpty) ...[const NxSectionHeader('Majors & signature events'), ...rows(majors)],
@@ -490,6 +482,15 @@ class _SportScreenState extends ConsumerState<SportScreen> {
             final topRows = active.list('rows').take(5).toList();
             final trimmed = <String, dynamic>{...active, 'rows': topRows};
             final lid = active.integer('league_id');
+            String? badgeFor(Json b) {
+              final direct = b.str('league_badge_url');
+              if (direct != null && direct.isNotEmpty) return direct;
+              final bid = b.integer('league_id');
+              for (final lg in leagues) {
+                if (bid != null && lg.integer('id') == bid) return lg.str('badge_url');
+              }
+              return null;
+            }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -503,19 +504,30 @@ class _SportScreenState extends ConsumerState<SportScreen> {
                             onTap: () => setState(() => _selectedTableIdx = i),
                             child: Container(
                               margin: const EdgeInsets.only(right: 8, bottom: 12),
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              padding: const EdgeInsets.fromLTRB(7, 5, 12, 5),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(999),
                                 color: i == safeIdx ? c.acc.withValues(alpha: 0.16) : c.tint,
                                 border: Border.all(color: i == safeIdx ? c.acc : c.line),
                               ),
-                              child: Text(
-                                tables[i].str('league') ?? 'League ${i + 1}',
-                                style: NxText.sans(
-                                  size: 12,
-                                  weight: FontWeight.w600,
-                                  color: i == safeIdx ? c.acc : c.ink2,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  TeamBadge(
+                                    url: badgeFor(tables[i]),
+                                    label: tables[i].str('league'),
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    tables[i].str('league') ?? 'League ${i + 1}',
+                                    style: NxText.sans(
+                                      size: 12,
+                                      weight: FontWeight.w600,
+                                      color: i == safeIdx ? c.acc : c.ink2,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -524,15 +536,11 @@ class _SportScreenState extends ConsumerState<SportScreen> {
                   ),
                 SportsTable(block: trimmed),
                 if (lid != null && lid > 0 && active.list('rows').length > 5)
-                  GestureDetector(
+                  _ledgerActionRow(
+                    label: 'View full table (${active.list('rows').length} teams)',
+                    icon: LucideIcons.arrowRight,
+                    c: c,
                     onTap: () => context.push('/sports/leagues/$lid'),
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 10),
-                      child: Text(
-                        'Full table (${active.list('rows').length} teams) →',
-                        style: NxText.mono(size: 11, weight: FontWeight.w700, color: c.acc),
-                      ),
-                    ),
                   ),
               ],
             );
@@ -568,5 +576,38 @@ class _SportScreenState extends ConsumerState<SportScreen> {
         ),
       ],
     ];
+  }
+
+  Widget _ledgerActionRow({
+    required String label,
+    required IconData icon,
+    required NexusColors c,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(color: c.line),
+            bottom: BorderSide(color: c.line),
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              label,
+              style: NxText.sans(size: 12.5, weight: FontWeight.w600, color: c.ink2),
+            ),
+            const SizedBox(width: 6),
+            Icon(icon, size: 14, color: c.acc),
+          ],
+        ),
+      ),
+    );
   }
 }
