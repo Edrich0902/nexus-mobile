@@ -6,9 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexus_mobile/core/api/api_client.dart';
 import 'package:nexus_mobile/core/api/json.dart';
-import 'package:nexus_mobile/core/format.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
-import 'package:nexus_mobile/features/collections/collection_fields.dart';
 import 'package:nexus_mobile/features/sports/sport_widgets.dart';
 import 'package:nexus_mobile/features/sports/sports.dart';
 import 'package:nexus_mobile/features/sports/sports_discovery.dart';
@@ -121,8 +119,8 @@ class _SportScreenState extends ConsumerState<SportScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (!_showFollowing) _stage(context, o),
-                if (!_showFollowing && !empty) CollectionFields(section: SectionKey.sports, fields: _fields(o)),
-                const SizedBox(height: 18),
+                if (!_showFollowing && !empty) _summaryStrip(o, c),
+                const SizedBox(height: 16),
                 // Unified Global Search + compact Filter Sheet trigger
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -254,54 +252,48 @@ class _SportScreenState extends ConsumerState<SportScreen> {
     );
   }
 
-  List<CollectionField> _fields(Json o) {
-    final upcoming = o.list('upcoming');
-    final recent = o.list('recent');
-    final leagues = o.list('leagues');
-    final majors = o.list('majors');
-    final table = o.list('standings').where((b) => b.list('rows').isNotEmpty).firstOrNull;
+  Widget _summaryStrip(Json o, NexusColors c) {
+    final upcoming = o.list('upcoming').length;
+    final recent = o.list('recent').length;
+    final leagues = o.list('leagues').length;
+    final tables = o.list('standings').where((b) => b.list('rows').isNotEmpty).toList();
+    final table = tables.firstOrNull;
     final top = table == null ? null : tableRows(table, limit: 1).firstOrNull;
-    return [
-      CollectionField(
-        key: 'upcoming',
-        label: 'Coming up',
-        value: '${upcoming.length}',
-        sub: upcoming.isEmpty ? 'Nothing scheduled yet' : eventWhen(upcoming.first),
-        span: 2,
-      ),
-      CollectionField(
-        key: 'recent',
-        label: 'Results',
-        value: '${recent.length}',
-        sub: recent.isEmpty ? null : 'Latest: ${eventName(recent.first)}',
-        variant: FieldVariant.tint,
-      ),
-      CollectionField(
-        key: 'leagues',
-        label: 'Competitions',
-        value: '${leagues.length}',
-        sub: leagues.isEmpty ? 'Awaiting sync' : null,
-        variant: FieldVariant.outline,
-      ),
-      if (table != null && top != null)
-        CollectionField(
-          key: 'leader',
-          label: 'Top of the ${table.str('league') ?? 'table'}',
-          title: top.team,
-          sub: '${top.points} pts · ${plural(int.tryParse(top.played) ?? 0, 'game')}',
-          variant: FieldVariant.tint,
-          span: 2,
-        )
-      else
-        CollectionField(
-          key: 'majors',
-          label: 'Majors',
-          value: '${majors.length}',
-          sub: majors.isEmpty ? 'None on the calendar' : (majors.first.str('series') ?? eventName(majors.first)),
-          variant: FieldVariant.tint,
-          span: 2,
+
+    Widget cell(String label, String value, {Color? color}) => Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: NxText.mono(size: 9, color: c.ink3)),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: NxText.sans(size: 14.5, weight: FontWeight.w700, color: color ?? c.ink),
+              ),
+            ],
+          ),
+        );
+
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: c.line),
+          bottom: BorderSide(color: c.line),
         ),
-    ];
+      ),
+      child: Row(
+        children: [
+          cell('UPCOMING', '$upcoming', color: upcoming > 0 ? c.acc : c.ink),
+          cell('RESULTS', '$recent'),
+          cell('LEAGUES', '$leagues'),
+          if (top != null) cell('LEADER', top.team, color: c.acc),
+        ],
+      ),
+    );
   }
 
   List<Widget> _blocks(BuildContext context, Json o) {
@@ -370,49 +362,39 @@ class _SportScreenState extends ConsumerState<SportScreen> {
     }
 
     return [
-      const SizedBox(height: 16),
+      const SizedBox(height: 14),
       GestureDetector(
         onTap: () => context.push('/sports/matchday'),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(NxRadius.lg),
-            border: Border.all(color: c.acc.withValues(alpha: 0.26)),
+            color: c.acc.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(NxRadius.md),
+            border: Border.all(color: c.acc.withValues(alpha: 0.24)),
           ),
           child: Row(
             children: [
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                  color: c.acc.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(6),
+                  color: c.acc.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(5),
                 ),
                 child: Text(
                   live.isNotEmpty ? '${live.length} LIVE' : 'MATCHDAY',
                   style: NxText.mono(size: 9.5, weight: FontWeight.w800, color: c.acc),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Live scores & match center', style: NxText.sans(size: 14, weight: FontWeight.w600, color: c.ink)),
-                    Text('Stats, lineups, standings & fixtures', style: NxText.sans(size: 12, color: c.ink3)),
-                  ],
+                child: Text(
+                  live.isNotEmpty ? 'Live scores & stats' : 'Live scores & match center',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink),
                 ),
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: c.tint2,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: c.lineStrong),
-                ),
-                child: Text('Open →', style: NxText.sans(size: 12, weight: FontWeight.w600, color: c.ink)),
-              ),
+              Icon(LucideIcons.chevronRight, size: 16, color: c.acc),
             ],
           ),
         ),
