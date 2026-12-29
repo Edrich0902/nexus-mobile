@@ -403,6 +403,7 @@ Future<SportsFilterState?> showSportsFilterSheet(
 }) {
   return showModalBottomSheet<SportsFilterState>(
     context: context,
+    useRootNavigator: true,
     isScrollControlled: true,
     backgroundColor: context.nx.surface,
     shape: const RoundedRectangleBorder(
