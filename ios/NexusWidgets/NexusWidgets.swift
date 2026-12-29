@@ -28,7 +28,7 @@ extension Color {
 
 /// Section "field" colours from tool/tokens.json.
 enum FieldTone {
-  case listening, f1, cellar, home
+  case listening, f1, cellar, home, sports
 
   var bg: Color {
     switch self {
@@ -36,6 +36,7 @@ enum FieldTone {
     case .f1: Color(hex: 0xD42218)
     case .cellar: Color(hex: 0x6B1A2B)
     case .home: Color(hex: 0x1A090D)
+    case .sports: Color(hex: 0x0E2622)
     }
   }
 
@@ -45,6 +46,7 @@ enum FieldTone {
     case .f1: Color(hex: 0xFFF4EF)
     case .cellar: Color(hex: 0xFFD9DE)
     case .home: Color(hex: 0xF6E8EA)
+    case .sports: Color(hex: 0xDFF7F3)
     }
   }
 }
@@ -239,11 +241,39 @@ private struct QuickLogProvider: TimelineProvider {
   }
 }
 
+struct NextMatchWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(
+      kind: "NexusNextMatch",
+      provider: FieldProvider(
+        read: {
+          FieldEntry(
+            date: .now,
+            eyebrow: value("match_label", "Following"),
+            title: value("match_title", "Open Nexus to load matches"),
+            sub: value("match_sub"),
+            footer: value("match_when"),
+            path: value("match_route", "/sports/football")
+          )
+        },
+        sample: FieldEntry(
+          date: .now, eyebrow: "Next match", title: "Arsenal vs Chelsea", sub: "Premier League",
+          footer: "Sat 17:30", path: "/sports/football"
+        )
+      )
+    ) { FieldView(entry: $0, tone: .sports) }
+      .configurationDisplayName("Next match")
+      .description("Your next followed fixture or latest live score.")
+      .supportedFamilies([.systemSmall, .systemMedium])
+  }
+}
+
 @main
 struct NexusWidgetBundle: WidgetBundle {
   var body: some Widget {
     ListeningWidget()
     NextRaceWidget()
+    NextMatchWidget()
     TonightWidget()
     QuickLogWidget()
     F1LiveActivityWidget()

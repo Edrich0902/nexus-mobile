@@ -142,6 +142,23 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
               ),
             ),
 
+            if (data.obj('season_splits') case final sp?)
+              Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 4),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _splitCell('W-D-L', '${sp.integer('wins') ?? 0}-${sp.integer('draws') ?? 0}-${sp.integer('losses') ?? 0}', c.ink, c),
+                    _splitCell('HOME', '${sp.obj('home')?.integer('wins') ?? 0}-${sp.obj('home')?.integer('draws') ?? 0}-${sp.obj('home')?.integer('losses') ?? 0}', c.ink, c),
+                    _splitCell('AWAY', '${sp.obj('away')?.integer('wins') ?? 0}-${sp.obj('away')?.integer('draws') ?? 0}-${sp.obj('away')?.integer('losses') ?? 0}', c.ink, c),
+                    _splitCell('CS', '${sp.integer('clean_sheets') ?? 0}', c.ink, c),
+                    if (sp.str('streak') != null) _splitCell('STREAK', sp.str('streak')!, accent, c),
+                  ],
+                ),
+              ),
+
             // Editorial Standing Ledger Ribbon (open hairlines, no outer card box)
             if (primary != null)
               GestureDetector(
@@ -277,12 +294,48 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                     ? _buildMatches(context, activeTab == 'fixtures' ? upcoming : results, activeTab == 'results', accent, c)
                     : activeTab == 'roster'
                         ? _buildRoster(context, roster, accent, c)
-                        : Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            child: Text(profile.str('description') ?? 'No biography available yet.', style: NxText.sans(size: 13.5, color: c.ink2)),
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                child: Text(profile.str('description') ?? 'No biography available yet.', style: NxText.sans(size: 13.5, color: c.ink2)),
+                              ),
+                              if (data.list('news').isNotEmpty) ...[
+                                const SizedBox(height: 10),
+                                Text('LATEST NEWS', style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: accent)),
+                                const SizedBox(height: 6),
+                                for (final n in data.list('news'))
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 10),
+                                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(n.text('headline'), style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink)),
+                                        if (n.str('description') != null) ...[
+                                          const SizedBox(height: 2),
+                                          Text(n.text('description'), maxLines: 2, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 12, color: c.ink3)),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ],
                           ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _splitCell(String label, String value, Color valueColor, NexusColors c) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: NxText.mono(size: 9, color: c.ink3)),
+        const SizedBox(height: 2),
+        Text(value, style: NxText.mono(size: 12.5, weight: FontWeight.w700, color: valueColor)),
       ],
     );
   }

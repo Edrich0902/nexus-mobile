@@ -7,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexus_mobile/core/api/api_client.dart';
 import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
+import 'package:nexus_mobile/features/home/home_widgets.dart';
 import 'package:nexus_mobile/features/sports/sport_widgets.dart';
 import 'package:nexus_mobile/features/sports/sports.dart';
+import 'package:nexus_mobile/features/sports/sports_reminders.dart';
 
 final sportsFavoritesProvider = FutureProvider.autoDispose<List<Json>>((ref) async {
   final raw = await ref.watch(apiClientProvider).get('/sports/favorites');
@@ -285,47 +287,75 @@ class _SportsGlobalSearchBarState extends ConsumerState<SportsGlobalSearchBar> {
 }
 
 final sportsFollowingFeedProvider = FutureProvider.autoDispose<({List<Json> upcoming, List<Json> recent})>((ref) async {
-  final favs = await ref.watch(sportsFavoritesProvider.future);
-  if (favs.isEmpty) return (upcoming: <Json>[], recent: <Json>[]);
+  final raw = asJson(await ref.watch(apiClientProvider).get('/sports/following/feed'));
+  final data = raw.obj('data') ?? raw;
+  final live = data.list('live');
+  final upcoming = data.list('upcoming');
+  final recent = data.list('recent');
 
-  final sports = {for (final f in favs) if (f.str('sport_slug')?.isNotEmpty == true) f.text('sport_slug')};
-  final favNames = {for (final f in favs) f.text('name').toLowerCase()};
+  // Keep Next Match home-screen widget & local kickoff reminders synced.
+  final top = live.isNotEmpty ? live.first : (upcoming.isNotEmpty ? upcoming.first : null);
+  unawaited(ref.read(homeWidgetSyncProvider).syncNextMatch(top, isLive: live.isNotEmpty));
+  unawaited(ref.read(sportsRemindersProvider).sync(upcomingOverride: upcoming));
 
-  bool matchesFav(Json e) =>
-      favNames.contains((e.str('home_team') ?? '').toLowerCase()) ||
-      favNames.contains((e.str('away_team') ?? '').toLowerCase()) ||
-      favNames.contains((e.str('league_name') ?? '').toLowerCase());
-
-  final api = ref.watch(apiClientProvider);
-  final seenUp = <Object?>{};
-  final seenRec = <Object?>{};
-  final upcoming = <Json>[];
-  final recent = <Json>[];
-
-  final payloads = await Future.wait(
-    sports.map((s) async {
-      try {
-        return asJson(await api.get('/sports/$s'));
-      } on Object {
-        return const <String, dynamic>{};
-      }
-    }),
-  );
-
-  for (final o in payloads) {
-    for (final e in o.list('upcoming')) {
-      if (matchesFav(e) && seenUp.add(e['id'])) upcoming.add(e);
-    }
-    for (final e in o.list('recent')) {
-      if (matchesFav(e) && seenRec.add(e['id'])) recent.add(e);
-    }
-  }
-
-  upcoming.sort((a, b) => a.text('starts_at').compareTo(b.text('starts_at')));
-  recent.sort((a, b) => b.text('starts_at').compareTo(a.text('starts_at')));
-
-  return (upcoming: upcoming.take(20).toList(), recent: recent.take(20).toList());
+  return (upcoming: [...live, ...upcoming].take(25).toList(), recent: recent.take(25).toList());
 });
+
+class _KickoffRemindersCard extends ConsumerWidget {
+  const _KickoffRemindersCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.nx;
+    final prefs = ref.watch(sportsReminderPrefsProvider).value ?? const SportsReminderPrefs();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.bell, size: 15, color: prefs.enabled ? c.acc : c.ink3),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Kickoff reminders',
+                  style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink),
+                ),
+              ),
+              Switch.adaptive(
+                value: prefs.enabled,
+                activeTrackColor: c.acc,
+                onChanged: (v) async {
+                  await ref.read(sportsReminderPrefsProvider.notifier).setEnabled(v);
+                },
+              ),
+            ],
+          ),
+          if (prefs.enabled) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final m in const [15, 30, 60])
+                  ChoiceChip(
+                    label: Text(m == 60 ? '1h before' : '${m}m before'),
+                    selected: prefs.leadMinutes == m,
+                    onSelected: (_) => ref.read(sportsReminderPrefsProvider.notifier).setLeadMinutes(m),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
 
 /// Minimalist "Following" panel listing starred teams, competitions & merged fixture feed.
 class SportsFollowingSection extends ConsumerWidget {
@@ -364,6 +394,8 @@ class SportsFollowingSection extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const _KickoffRemindersCard(),
+            const SizedBox(height: 16),
             if (teams.isNotEmpty) ...[
               const NxSectionHeader('Followed teams', top: 10),
               Wrap(
