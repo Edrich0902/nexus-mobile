@@ -262,12 +262,16 @@ class _SportScreenState extends ConsumerState<SportScreen> {
   }
 
   Widget _summaryStrip(Json o, NexusColors c) {
-    final upcoming = o.list('upcoming').length;
-    final recent = o.list('recent').length;
+    final allUpcoming = o.list('upcoming');
+    final allRecent = o.list('recent');
+    final seenLive = <Object?>{};
+    final liveCount = [
+      for (final e in [...allUpcoming, ...allRecent])
+        if (e.flag('is_live') && seenLive.add(e['id'])) e,
+    ].length;
+    final upcoming = allUpcoming.where((e) => !e.flag('is_live')).length;
+    final recent = allRecent.where((e) => !e.flag('is_live')).length;
     final leagues = o.list('leagues').length;
-    final tables = o.list('standings').where((b) => b.list('rows').isNotEmpty).toList();
-    final table = tables.firstOrNull;
-    final top = table == null ? null : tableRows(table, limit: 1).firstOrNull;
 
     Widget cell(String label, String value, {Color? color}) => Expanded(
           child: Column(
@@ -296,10 +300,10 @@ class _SportScreenState extends ConsumerState<SportScreen> {
       ),
       child: Row(
         children: [
-          cell('UPCOMING', '$upcoming', color: upcoming > 0 ? c.acc : c.ink),
+          cell('LIVE', '$liveCount', color: liveCount > 0 ? c.acc : c.ink),
+          cell('UPCOMING', '$upcoming'),
           cell('RESULTS', '$recent'),
           cell('LEAGUES', '$leagues'),
-          if (top != null) cell('LEADER', top.team, color: c.acc),
         ],
       ),
     );
