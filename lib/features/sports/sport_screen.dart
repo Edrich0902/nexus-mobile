@@ -25,6 +25,9 @@ class SportScreen extends ConsumerStatefulWidget {
 class _SportScreenState extends ConsumerState<SportScreen> {
   bool _syncing = false;
   bool _showFollowing = false;
+  bool _showAllUpcoming = false;
+  bool _showAllRecent = false;
+  int _selectedTableIdx = 0;
   Timer? _liveTimer;
   Json? _liveOverview;
   SportsFilterState _filters = const SportsFilterState();
@@ -39,6 +42,9 @@ class _SportScreenState extends ConsumerState<SportScreen> {
       _liveTimer?.cancel();
       _liveTimer = null;
       _showFollowing = false;
+      _showAllUpcoming = false;
+      _showAllRecent = false;
+      _selectedTableIdx = 0;
       _filters = const SportsFilterState();
     }
   }
@@ -441,17 +447,97 @@ class _SportScreenState extends ConsumerState<SportScreen> {
         ),
       ),
       if (live.isNotEmpty) ...[const NxSectionHeader('Live now'), ...rows(live)],
-      if (upcoming.isNotEmpty) ...[const NxSectionHeader('Coming up'), ...rows(upcoming)],
+      if (upcoming.isNotEmpty) ...[
+        const NxSectionHeader('Coming up'),
+        ...rows(_showAllUpcoming ? upcoming : upcoming.take(5).toList()),
+        if (upcoming.length > 5)
+          GestureDetector(
+            onTap: () => setState(() => _showAllUpcoming = !_showAllUpcoming),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                _showAllUpcoming ? 'Show less' : 'Show all (${upcoming.length}) →',
+                style: NxText.mono(size: 11, weight: FontWeight.w700, color: c.acc),
+              ),
+            ),
+          ),
+      ],
       if (_filters.status != 'upcoming') const NxSectionHeader('Results'),
-      if (recent.isEmpty) Text('No results cached yet.', style: NxText.muted(context)) else ...rows(recent),
+      if (_filters.status != 'upcoming')
+        if (recent.isEmpty)
+          Text('No results cached yet.', style: NxText.muted(context))
+        else ...[
+          ...rows(_showAllRecent ? recent : recent.take(5).toList()),
+          if (recent.length > 5)
+            GestureDetector(
+              onTap: () => setState(() => _showAllRecent = !_showAllRecent),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(
+                  _showAllRecent ? 'Show less' : 'Show all (${recent.length}) →',
+                  style: NxText.mono(size: 11, weight: FontWeight.w700, color: c.acc),
+                ),
+              ),
+            ),
+        ],
       if (majors.isNotEmpty) ...[const NxSectionHeader('Majors & signature events'), ...rows(majors)],
       if (tables.isNotEmpty) ...[
         const NxSectionHeader('Tables'),
-        for (final (i, b) in tables.indexed)
-          Padding(
-            padding: EdgeInsets.only(top: i == 0 ? 0 : 28),
-            child: SportsTable(block: b),
-          ),
+        Builder(
+          builder: (context) {
+            final safeIdx = _selectedTableIdx.clamp(0, tables.length - 1);
+            final active = tables[safeIdx];
+            final topRows = active.list('rows').take(5).toList();
+            final trimmed = <String, dynamic>{...active, 'rows': topRows};
+            final lid = active.integer('league_id');
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (tables.length > 1)
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < tables.length; i++)
+                          GestureDetector(
+                            onTap: () => setState(() => _selectedTableIdx = i),
+                            child: Container(
+                              margin: const EdgeInsets.only(right: 8, bottom: 12),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(999),
+                                color: i == safeIdx ? c.acc.withValues(alpha: 0.16) : c.tint,
+                                border: Border.all(color: i == safeIdx ? c.acc : c.line),
+                              ),
+                              child: Text(
+                                tables[i].str('league') ?? 'League ${i + 1}',
+                                style: NxText.sans(
+                                  size: 12,
+                                  weight: FontWeight.w600,
+                                  color: i == safeIdx ? c.acc : c.ink2,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                SportsTable(block: trimmed),
+                if (lid != null && lid > 0 && active.list('rows').length > 5)
+                  GestureDetector(
+                    onTap: () => context.push('/sports/leagues/$lid'),
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        'Full table (${active.list('rows').length} teams) →',
+                        style: NxText.mono(size: 11, weight: FontWeight.w700, color: c.acc),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ],
       if (leagues.isNotEmpty) ...[
         const NxSectionHeader('Competitions we follow'),
