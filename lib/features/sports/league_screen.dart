@@ -193,18 +193,48 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
           ),
         ),
         for (var i = 0; i < standings.length; i++)
-          _standingRow(context, standings[i], i, sportSlug, c),
+          _standingRow(context, standings[i], i, standings.length, sportSlug, c),
       ],
     );
   }
 
-  Widget _standingRow(BuildContext context, Json r, int idx, String? sportSlug, NexusColors c) {
+  Widget _standingRow(BuildContext context, Json r, int idx, int total, String? sportSlug, NexusColors c) {
     final team = r.text('team');
     final badge = sizedImage(r.str('badge_url'), ImageSize.tiny);
     final gd = r.integer('gd') ?? 0;
-    final isTop4 = idx < 4;
+    final rank = r.integer('rank') ?? (idx + 1);
     final isLeader = idx == 0;
     final isLive = r.flag('is_live');
+    final note = (r.str('description') ?? r.str('note') ?? '').toLowerCase();
+    final isFootball = (sportSlug ?? '').toLowerCase() == 'football' || (sportSlug ?? '').toLowerCase() == 'soccer';
+
+    Color? railColor;
+    if (note.contains('relegation')) {
+      railColor = NexusColors.bad;
+    } else if (note.contains('conference')) {
+      railColor = const Color(0xFF3B82F6);
+    } else if (note.contains('europa')) {
+      railColor = const Color(0xFFF59E0B);
+    } else if (note.contains('champions') || note.contains('promotion') || note.contains('playoff')) {
+      railColor = c.acc;
+    } else if (isFootball && total >= 16) {
+      if (rank <= 4) {
+        railColor = c.acc;
+      } else if (rank == 5) {
+        railColor = const Color(0xFFF59E0B);
+      } else if (rank == 6) {
+        railColor = const Color(0xFF3B82F6);
+      } else if (rank >= total - 2) {
+        railColor = NexusColors.bad;
+      }
+    } else if (isFootball) {
+      if (rank <= 4) {
+        railColor = c.acc;
+      } else if (rank == 5) {
+        railColor = const Color(0xFFF59E0B);
+      }
+    }
+
     final q = sportSlug != null && sportSlug.isNotEmpty ? '?sport=${Uri.encodeQueryComponent(sportSlug)}' : '';
 
     return GestureDetector(
@@ -219,7 +249,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
                   : Colors.transparent,
           border: Border(
             bottom: BorderSide(color: c.line),
-            left: BorderSide(color: isTop4 ? c.acc : Colors.transparent, width: 3),
+            left: BorderSide(color: railColor ?? Colors.transparent, width: 3),
           ),
         ),
         child: Row(
@@ -229,7 +259,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
               child: Text(
                 '${r.integer('rank') ?? (idx + 1)}',
                 textAlign: TextAlign.center,
-                style: NxText.mono(size: 11.5, weight: isTop4 ? FontWeight.w800 : FontWeight.w500, color: isTop4 ? c.ink : c.ink3),
+                style: NxText.mono(size: 11.5, weight: railColor != null ? FontWeight.w800 : FontWeight.w500, color: railColor != null ? c.ink : c.ink3),
               ),
             ),
             const SizedBox(width: 4),
