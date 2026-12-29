@@ -540,9 +540,37 @@ class SportsFollowingSection extends ConsumerWidget {
               ),
             ],
             feed.when(
-              loading: () => Padding(
-                padding: const EdgeInsets.only(top: 22),
-                child: Text('Loading your feed…', style: NxText.sans(size: 13, color: c.ink3)),
+              loading: () => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const NxSectionHeader('Latest news', top: 20),
+                  for (var i = 0; i < 4; i++)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+                      child: const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                NxSkeleton(width: 44, height: 9),
+                                SizedBox(height: 8),
+                                NxSkeleton(height: 13),
+                                SizedBox(height: 6),
+                                NxSkeleton(width: 190, height: 13),
+                                SizedBox(height: 8),
+                                NxSkeleton(width: 150, height: 10),
+                              ],
+                            ),
+                          ),
+                          SizedBox(width: 12),
+                          NxSkeleton(width: 92, height: 70, radius: 10),
+                        ],
+                      ),
+                    ),
+                ],
               ),
               error: (_, _) => const SizedBox.shrink(),
               data: (f) => Column(
