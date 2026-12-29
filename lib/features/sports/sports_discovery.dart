@@ -595,7 +595,7 @@ class SportsNewsRow extends StatelessWidget {
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: (url != null && url.isNotEmpty) ? () => openExternal(url) : null,
+      onTap: (url != null && url.isNotEmpty) ? () => openInAppBrowser(url) : null,
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14),
         decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),

@@ -8,3 +8,12 @@ Future<void> openExternal(String? url) async {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 }
+
+/// Opens an http(s) link in the in-app browser sheet (SFSafariViewController /
+/// Chrome Custom Tabs) so the user stays inside Nexus.
+Future<void> openInAppBrowser(String? url) async {
+  final uri = url == null ? null : Uri.tryParse(url);
+  if (uri != null && (uri.scheme == 'https' || uri.scheme == 'http')) {
+    await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+  }
+}
