@@ -24,10 +24,39 @@ class LeagueScreen extends ConsumerStatefulWidget {
 
 class _LeagueScreenState extends ConsumerState<LeagueScreen> {
   String _tab = 'standings';
+  bool _followBusy = false;
 
   Future<void> _refresh() async {
     ref.invalidate(leagueDetailProvider(widget.leagueId));
     await ref.read(leagueDetailProvider(widget.leagueId).future);
+  }
+
+  Future<void> _toggleFollowLeague(Json league, Json? existing) async {
+    if (_followBusy) return;
+    setState(() => _followBusy = true);
+    try {
+      final api = ref.read(apiClientProvider);
+      if (existing != null && existing.integer('id') != null) {
+        await api.delete('/sports/favorites/${existing.integer('id')}');
+      } else {
+        await api.post('/sports/favorites', data: {
+          'kind': 'league',
+          'sport_slug': league.text('sport_slug'),
+          'name': league.text('name'),
+          'badge_url': league.str('badge_url'),
+        });
+      }
+      ref.invalidate(sportsFavoritesProvider);
+      ref.invalidate(sportsFollowingFeedProvider);
+    } on Object catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not update follow status: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _followBusy = false);
+    }
   }
 
   @override
@@ -60,6 +89,18 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
     final standings = data.list('standings');
     final upcoming = data.list('upcoming');
     final results = data.list('results');
+    final favs = ref.watch(sportsFavoritesProvider).value ?? const <Json>[];
+    final leagueKey = league.text('name').trim().toLowerCase();
+    final sportKey = league.text('sport_slug').trim().toLowerCase();
+    final existingFav = favs.cast<Json?>().firstWhere(
+          (f) =>
+              f != null &&
+              f.text('kind') == 'league' &&
+              f.text('sport_slug').trim().toLowerCase() == sportKey &&
+              f.text('name').trim().toLowerCase() == leagueKey,
+          orElse: () => null,
+        );
+    final isFollowing = existingFav != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,6 +138,33 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
                   Text(league.text('name'), style: NxText.serif(size: 30, color: c.ink, height: 1.06)),
                   if (league.str('country') != null)
                     Text(league.text('country'), style: NxText.sans(size: 12.5, color: c.ink2)),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: _followBusy ? null : () => _toggleFollowLeague(league, existingFav),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: isFollowing ? c.acc.withValues(alpha: 0.18) : c.surface.withValues(alpha: 0.6),
+                        borderRadius: BorderRadius.circular(NxRadius.pill),
+                        border: Border.all(color: isFollowing ? c.acc.withValues(alpha: 0.55) : c.lineStrong),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            isFollowing ? '★' : '☆',
+                            style: TextStyle(fontSize: 12, color: isFollowing ? c.acc : c.ink2, height: 1),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            isFollowing ? 'Following' : 'Follow',
+                            style: NxText.sans(size: 12, weight: FontWeight.w600, color: isFollowing ? c.acc : c.ink),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),

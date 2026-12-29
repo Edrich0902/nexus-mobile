@@ -18,6 +18,18 @@ bool _isFollowedTeam(List<Json> favs, String sport, String? team) {
   );
 }
 
+bool _isFollowedLeague(List<Json> favs, String sport, String? league) {
+  if (league == null || league.trim().isEmpty) return false;
+  final nameKey = league.trim().toLowerCase();
+  final sportKey = sport.trim().toLowerCase();
+  return favs.any(
+    (f) =>
+        f.text('kind') == 'league' &&
+        f.text('name').trim().toLowerCase() == nameKey &&
+        (sportKey.isEmpty || f.text('sport_slug').trim().toLowerCase() == sportKey),
+  );
+}
+
 Widget _followedBadge(NexusColors c) => Padding(
       padding: const EdgeInsets.only(left: 4, right: 2),
       child: Text('★', style: TextStyle(fontSize: 11, color: c.acc, height: 1)),
@@ -178,11 +190,19 @@ class SportsEventRow extends ConsumerWidget {
                             style: NxText.sans(size: 11.5, weight: FontWeight.w600, color: c.acc),
                           ),
                         )
-                      : Text(
-                          e.text('league_name'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: NxText.sans(size: 12, color: c.ink3),
+                      : Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                e.text('league_name'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: NxText.sans(size: 12, color: c.ink3),
+                              ),
+                            ),
+                            if (_isFollowedLeague(favs, sport, e.str('league_name'))) _followedBadge(c),
+                          ],
                         ),
                 ),
               ),
@@ -318,9 +338,16 @@ class SportsTable extends ConsumerWidget {
                     final lid = block.integer('league_id');
                     if (lid != null && lid > 0) context.push('/sports/leagues/$lid');
                   },
-                  child: Text(
-                    block.text('league', 'League'),
-                    style: NxText.sans(size: 16, weight: FontWeight.w600, color: c.ink),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          block.text('league', 'League'),
+                          style: NxText.sans(size: 16, weight: FontWeight.w600, color: c.ink),
+                        ),
+                      ),
+                      if (_isFollowedLeague(favs, tableSport, block.str('league'))) _followedBadge(c),
+                    ],
                   ),
                 ),
               ),

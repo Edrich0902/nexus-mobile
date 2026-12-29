@@ -74,6 +74,14 @@ abstract final class Nav {
     SectionKey.library,
     keywords: ['books', 'reading'],
   );
+  static const photography = Destination(
+    'photography',
+    'Photos',
+    LucideIcons.camera,
+    '/photography',
+    SectionKey.media,
+    keywords: ['photography', 'camera', 'exif', 'gallery'],
+  );
   static const f1 = Destination(
     'f1',
     'Formula 1',
@@ -131,6 +139,7 @@ abstract final class Nav {
     kitchen,
     foodDrink,
     library,
+    photography,
     f1,
     sports,
   ];
