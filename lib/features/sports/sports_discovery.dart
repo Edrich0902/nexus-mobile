@@ -313,49 +313,117 @@ class _KickoffRemindersCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.nx;
     final prefs = ref.watch(sportsReminderPrefsProvider).value ?? const SportsReminderPrefs();
+    final leadLabel = prefs.leadMinutes == 60 ? '1h' : '${prefs.leadMinutes}m';
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: c.line),
+        border: Border(
+          top: BorderSide(color: c.line),
+          bottom: BorderSide(color: c.line),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(LucideIcons.bell, size: 15, color: prefs.enabled ? c.acc : c.ink3),
-              const SizedBox(width: 8),
+              Icon(
+                prefs.enabled ? LucideIcons.bellRing : LucideIcons.bell,
+                size: 15,
+                color: prefs.enabled ? c.acc : c.ink3,
+              ),
+              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  'Kickoff reminders',
-                  style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kickoff reminders',
+                      style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink),
+                    ),
+                    Text(
+                      prefs.enabled
+                          ? 'Alerting $leadLabel before followed kickoffs'
+                          : 'On-device alerts for followed matches',
+                      style: NxText.sans(size: 11.5, color: c.ink3),
+                    ),
+                  ],
                 ),
               ),
-              Switch.adaptive(
-                value: prefs.enabled,
-                activeTrackColor: c.acc,
-                onChanged: (v) async {
-                  await ref.read(sportsReminderPrefsProvider.notifier).setEnabled(v);
-                },
+              const SizedBox(width: 12),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => ref.read(sportsReminderPrefsProvider.notifier).setEnabled(!prefs.enabled),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  width: 38,
+                  height: 22,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    color: prefs.enabled ? c.acc : c.tint2,
+                    border: Border.all(color: prefs.enabled ? c.acc : c.line),
+                  ),
+                  child: AnimatedAlign(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    alignment: prefs.enabled ? Alignment.centerRight : Alignment.centerLeft,
+                    child: Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: prefs.enabled ? c.amb : c.ink2,
+                      ),
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
-          if (prefs.enabled) ...[
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final m in const [15, 30, 60])
-                  ChoiceChip(
-                    label: Text(m == 60 ? '1h before' : '${m}m before'),
-                    selected: prefs.leadMinutes == m,
-                    onSelected: (_) => ref.read(sportsReminderPrefsProvider.notifier).setLeadMinutes(m),
-                  ),
-              ],
-            ),
-          ],
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            child: prefs.enabled
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 10, left: 25),
+                    child: Row(
+                      children: [
+                        for (final m in const [15, 30, 60]) ...[
+                          GestureDetector(
+                            onTap: () => ref.read(sportsReminderPrefsProvider.notifier).setLeadMinutes(m),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(999),
+                                color: prefs.leadMinutes == m
+                                    ? c.acc.withValues(alpha: 0.16)
+                                    : Colors.transparent,
+                                border: Border.all(
+                                  color: prefs.leadMinutes == m ? c.acc : c.line,
+                                ),
+                              ),
+                              child: Text(
+                                m == 60 ? '1h before' : '${m}m before',
+                                style: NxText.mono(
+                                  size: 11,
+                                  weight: FontWeight.w600,
+                                  color: prefs.leadMinutes == m ? c.acc : c.ink3,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ],
       ),
     );
