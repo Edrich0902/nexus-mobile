@@ -375,39 +375,67 @@ class _SportScreenState extends ConsumerState<SportScreen> {
     }
 
     return [
-      const SizedBox(height: 14),
+      const SizedBox(height: 10),
       GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: () => context.push('/sports/matchday'),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          padding: const EdgeInsets.fromLTRB(14, 14, 0, 14),
           decoration: BoxDecoration(
-            color: c.acc.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(NxRadius.md),
-            border: Border.all(color: c.acc.withValues(alpha: 0.24)),
+            border: Border(
+              left: BorderSide(color: c.acc, width: 2.5),
+              bottom: BorderSide(color: c.line),
+            ),
+            gradient: LinearGradient(
+              colors: [
+                c.acc.withValues(alpha: live.isNotEmpty ? 0.14 : 0.08),
+                Colors.transparent,
+              ],
+            ),
           ),
           child: Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: c.acc.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: Text(
-                  live.isNotEmpty ? '${live.length} LIVE' : 'MATCHDAY',
-                  style: NxText.mono(size: 9.5, weight: FontWeight.w800, color: c.acc),
-                ),
-              ),
-              const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  live.isNotEmpty ? 'Live scores & stats' : 'Live scores & match center',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: c.acc,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          live.isNotEmpty ? '${live.length} LIVE NOW' : 'MATCHDAY',
+                          style: NxText.mono(size: 10, weight: FontWeight.w800, color: c.acc),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      live.isNotEmpty ? eventName(live.first) : 'Live scores & match center',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: NxText.serif(size: 21, color: c.ink, height: 1.15),
+                    ),
+                  ],
                 ),
               ),
-              Icon(LucideIcons.chevronRight, size: 16, color: c.acc),
+              const SizedBox(width: 12),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: c.acc.withValues(alpha: 0.14),
+                ),
+                child: Icon(LucideIcons.arrowUpRight, size: 17, color: c.acc),
+              ),
             ],
           ),
         ),
