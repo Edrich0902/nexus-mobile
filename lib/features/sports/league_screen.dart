@@ -160,7 +160,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
           child: KeyedSubtree(
             key: ValueKey(_tab),
             child: _tab == 'standings'
-                ? _buildTable(context, standings, c)
+                ? _buildTable(context, standings, league.str('sport_slug'), c)
                 : _buildMatches(context, _tab == 'upcoming' ? upcoming : results, _tab == 'results', c),
           ),
         ),
@@ -168,7 +168,7 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
     );
   }
 
-  Widget _buildTable(BuildContext context, List<Json> standings, NexusColors c) {
+  Widget _buildTable(BuildContext context, List<Json> standings, String? sportSlug, NexusColors c) {
     if (standings.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 28),
@@ -193,21 +193,22 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
           ),
         ),
         for (var i = 0; i < standings.length; i++)
-          _standingRow(context, standings[i], i, c),
+          _standingRow(context, standings[i], i, sportSlug, c),
       ],
     );
   }
 
-  Widget _standingRow(BuildContext context, Json r, int idx, NexusColors c) {
+  Widget _standingRow(BuildContext context, Json r, int idx, String? sportSlug, NexusColors c) {
     final team = r.text('team');
     final badge = sizedImage(r.str('badge_url'), ImageSize.tiny);
     final gd = r.integer('gd') ?? 0;
     final isTop4 = idx < 4;
     final isLeader = idx == 0;
     final isLive = r.flag('is_live');
+    final q = sportSlug != null && sportSlug.isNotEmpty ? '?sport=${Uri.encodeQueryComponent(sportSlug)}' : '';
 
     return GestureDetector(
-      onTap: () => context.push('/sports/teams/${Uri.encodeComponent(team)}'),
+      onTap: () => context.push('/sports/teams/${Uri.encodeComponent(team)}$q'),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
         decoration: BoxDecoration(

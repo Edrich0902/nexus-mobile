@@ -280,7 +280,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                         ],
                       ),
                     ),
-                    for (var i = 0; i < standings.length; i++) _standingRow(context, standings[i], i, c),
+                    for (var i = 0; i < standings.length; i++) _standingRow(context, standings[i], i, ev.str('sport_slug'), c),
                   ],
                 ),
               'h2h' => Column(
@@ -343,14 +343,15 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     );
   }
 
-  Widget _standingRow(BuildContext context, Json r, int idx, NexusColors c) {
+  Widget _standingRow(BuildContext context, Json r, int idx, String? sportSlug, NexusColors c) {
     final team = r.text('team');
     final badge = sizedImage(r.str('badge_url'), ImageSize.tiny);
     final gd = r.integer('gd') ?? 0;
     final focused = r.flag('is_focused');
+    final q = sportSlug != null && sportSlug.isNotEmpty ? '?sport=${Uri.encodeQueryComponent(sportSlug)}' : '';
 
     return GestureDetector(
-      onTap: () => context.push('/sports/teams/${Uri.encodeComponent(team)}'),
+      onTap: () => context.push('/sports/teams/${Uri.encodeComponent(team)}$q'),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
         decoration: BoxDecoration(

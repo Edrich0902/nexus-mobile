@@ -8,8 +8,12 @@ import 'package:nexus_mobile/design/widgets/widgets.dart';
 import 'package:nexus_mobile/features/sports/sports.dart';
 import 'package:nexus_mobile/features/sports/sports_backdrop.dart';
 
-final teamDetailProvider = FutureProvider.autoDispose.family<Json, String>(
-  (ref, slug) async => asJson(await ref.watch(apiClientProvider).get('/sports/teams/${Uri.encodeComponent(slug)}')).obj('data') ?? const <String, dynamic>{},
+final teamDetailProvider = FutureProvider.autoDispose.family<Json, (String, String?)>(
+  (ref, arg) async {
+    final (slug, sport) = arg;
+    final query = sport != null && sport.isNotEmpty ? '?sport=${Uri.encodeQueryComponent(sport)}' : '';
+    return asJson(await ref.watch(apiClientProvider).get('/sports/teams/${Uri.encodeComponent(slug)}$query')).obj('data') ?? const <String, dynamic>{};
+  },
 );
 
 Color _clubAccent(String name, Color fallback) {
@@ -24,9 +28,10 @@ Color _clubAccent(String name, Color fallback) {
 }
 
 class TeamScreen extends ConsumerStatefulWidget {
-  const TeamScreen({required this.slug, super.key});
+  const TeamScreen({required this.slug, this.sport, super.key});
 
   final String slug;
+  final String? sport;
 
   @override
   ConsumerState<TeamScreen> createState() => _TeamScreenState();
@@ -36,14 +41,14 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
   String _tab = 'fixtures';
 
   Future<void> _refresh() async {
-    ref.invalidate(teamDetailProvider(widget.slug));
-    await ref.read(teamDetailProvider(widget.slug).future);
+    ref.invalidate(teamDetailProvider((widget.slug, widget.sport)));
+    await ref.read(teamDetailProvider((widget.slug, widget.sport)).future);
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.nx;
-    final async = ref.watch(teamDetailProvider(widget.slug));
+    final async = ref.watch(teamDetailProvider((widget.slug, widget.sport)));
     final data = async.value;
 
     final profile = data?.obj('profile');
@@ -123,9 +128,8 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                         Text(profile.text('name'), style: NxText.serif(size: 32, color: c.ink, height: 1.04)),
                         Text(
                           [profile.str('stadium'), profile.str('country'), profile.str('formed_year')].whereType<String>().join(' · '),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: NxText.sans(size: 12, color: c.ink2),
+                          maxLines: 2,
+                          style: NxText.sans(size: 12, color: c.ink2, height: 1.3),
                         ),
                       ],
                     ),

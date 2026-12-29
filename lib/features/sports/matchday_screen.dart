@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexus_mobile/core/api/api_client.dart';
 import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
+import 'package:nexus_mobile/features/sports/sports.dart';
+import 'package:nexus_mobile/features/sports/sports_backdrop.dart';
 
 final matchdayProvider = FutureProvider.autoDispose<Json>(
   (ref) async => asJson(await ref.watch(apiClientProvider).get('/sports/matchday')),
@@ -180,17 +182,30 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
   Widget build(BuildContext context) {
     final async = ref.watch(matchdayProvider);
     final data = async.value;
+    final live = data?.list('live') ?? const <Json>[];
+    final focused = _focusedId == null
+        ? null
+        : live.where((e) => e.integer('id') == _focusedId).firstOrNull;
+    final hc = focused != null ? _teamColor(focused.str('home_team'), home: true) : null;
+    final ac = focused != null ? _teamColor(focused.str('away_team'), home: false) : null;
 
-    return NxPage(
-      onRefresh: _refresh,
-      children: [
-        if (data == null && async.hasError)
-          NxErrorState(error: async.error!, onRetry: _refresh)
-        else if (data == null)
-          const NxPageSkeleton()
-        else
-          _body(context, data),
-      ],
+    return SportsHubBackdrop(
+      leftColor: hc,
+      rightColor: ac,
+      leftBadgeUrl: focused != null ? sizedImage(focused.str('home_badge_url'), ImageSize.medium) : null,
+      rightBadgeUrl: focused != null ? sizedImage(focused.str('away_badge_url'), ImageSize.medium) : null,
+      child: NxPage(
+        transparent: true,
+        onRefresh: _refresh,
+        children: [
+          if (data == null && async.hasError)
+            NxErrorState(error: async.error!, onRetry: _refresh)
+          else if (data == null)
+            const NxPageSkeleton()
+          else
+            _body(context, data),
+        ],
+      ),
     );
   }
 
