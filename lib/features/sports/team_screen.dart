@@ -7,6 +7,7 @@ import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
 import 'package:nexus_mobile/features/sports/sports.dart';
 import 'package:nexus_mobile/features/sports/sports_backdrop.dart';
+import 'package:nexus_mobile/features/sports/sports_discovery.dart';
 
 final teamDetailProvider = FutureProvider.autoDispose.family<Json, (String, String?)>(
   (ref, arg) async {
@@ -83,6 +84,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     final upcoming = data.list('upcoming');
     final results = data.list('results');
     final roster = data.list('roster');
+    final news = data.list('news');
     final accent = _clubAccent(profile.text('name'), c.acc);
 
     final tabs = <String, String>{
@@ -90,6 +92,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
       'fixtures': 'Fixtures',
       'results': 'Results',
       if (roster.isNotEmpty) 'roster': 'Squad',
+      if (news.isNotEmpty) 'news': 'News',
       'about': 'About',
     };
     final activeTab = tabs.containsKey(_tab)
@@ -141,6 +144,23 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                 ],
               ),
             ),
+
+            if (data.obj('season_splits') case final sp?)
+              Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 4),
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _splitCell('W-D-L', '${sp.integer('wins') ?? 0}-${sp.integer('draws') ?? 0}-${sp.integer('losses') ?? 0}', c.ink, c),
+                    _splitCell('HOME', '${sp.obj('home')?.integer('wins') ?? 0}-${sp.obj('home')?.integer('draws') ?? 0}-${sp.obj('home')?.integer('losses') ?? 0}', c.ink, c),
+                    _splitCell('AWAY', '${sp.obj('away')?.integer('wins') ?? 0}-${sp.obj('away')?.integer('draws') ?? 0}-${sp.obj('away')?.integer('losses') ?? 0}', c.ink, c),
+                    _splitCell('CS', '${sp.integer('clean_sheets') ?? 0}', c.ink, c),
+                    if (sp.str('streak') != null) _splitCell('STREAK', sp.str('streak')!, accent, c),
+                  ],
+                ),
+              ),
 
             // Editorial Standing Ledger Ribbon (open hairlines, no outer card box)
             if (primary != null)
@@ -277,12 +297,30 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                     ? _buildMatches(context, activeTab == 'fixtures' ? upcoming : results, activeTab == 'results', accent, c)
                     : activeTab == 'roster'
                         ? _buildRoster(context, roster, accent, c)
-                        : Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            child: Text(profile.str('description') ?? 'No biography available yet.', style: NxText.sans(size: 13.5, color: c.ink2)),
-                          ),
+                        : activeTab == 'news'
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (final n in news) SportsNewsRow(article: n),
+                                ],
+                              )
+                            : Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                child: Text(profile.str('description') ?? 'No biography available yet.', style: NxText.sans(size: 13.5, color: c.ink2)),
+                              ),
           ),
         ),
+      ],
+    );
+  }
+
+  Widget _splitCell(String label, String value, Color valueColor, NexusColors c) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: NxText.mono(size: 9, color: c.ink3)),
+        const SizedBox(height: 2),
+        Text(value, style: NxText.mono(size: 12.5, weight: FontWeight.w700, color: valueColor)),
       ],
     );
   }

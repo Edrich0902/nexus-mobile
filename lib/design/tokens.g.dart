@@ -166,6 +166,7 @@ abstract final class NxAccents {
     'golf': Color(0xFF8FD16A),
     'darts': Color(0xFFE85D5D),
     'field-hockey': Color(0xFF4DB8D0),
+    'cricket': Color(0xFF73C66C),
     'f1': Color(0xFFE10600),
   };
 }

@@ -200,6 +200,7 @@ abstract final class Nav {
     Destination('sport-golf', 'Golf', LucideIcons.trophy, '/sports/golf', SectionKey.sports),
     Destination('sport-darts', 'Darts', LucideIcons.trophy, '/sports/darts', SectionKey.sports),
     Destination('sport-field-hockey', 'Field hockey', LucideIcons.trophy, '/sports/field-hockey', SectionKey.sports),
+    Destination('sport-cricket', 'Cricket', LucideIcons.trophy, '/sports/cricket', SectionKey.sports),
   ];
 
   static const List<Destination> all = [...primary, ...secondary, ...sub];

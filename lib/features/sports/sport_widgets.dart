@@ -311,28 +311,74 @@ class SportsTable extends StatelessWidget {
                 ),
             ],
           ),
-          for (final r in rows)
-            GestureDetector(
-              onTap: () {
-                final sport = block.str('sport_slug');
-                final q = sport != null && sport.isNotEmpty ? '?sport=${Uri.encodeQueryComponent(sport)}' : '';
-                context.push('/sports/teams/${Uri.encodeComponent(r.team)}$q');
-              },
-              child: Tooltip(
-                message: r.note,
-              triggerMode: r.note.isEmpty ? TooltipTriggerMode.manual : TooltipTriggerMode.longPress,
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                decoration: BoxDecoration(
-                  border: Border(top: BorderSide(color: c.line)),
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 26,
-                      child: Text('${r.rank}', style: NxText.mono(color: c.ink3)),
-                    ),
-                    TeamBadge(url: r.badge, label: r.team, size: 22),
+          for (final (i, r) in rows.indexed)
+            Builder(
+              builder: (context) {
+                final sport = (block.str('sport_slug') ?? '').toLowerCase();
+                final league = (block.str('league') ?? '').toLowerCase();
+                final note = r.note.toLowerCase();
+                final rank = r.rank;
+                final total = rows.length;
+                final isTopFlight = RegExp('premier league|la liga|bundesliga|serie a|ligue 1').hasMatch(league);
+
+                Color? railColor;
+                if (note.contains('relegation')) {
+                  railColor = NexusColors.bad;
+                } else if (note.contains('conference')) {
+                  railColor = const Color(0xFF3B82F6);
+                } else if (note.contains('europa')) {
+                  railColor = const Color(0xFFF59E0B);
+                } else if (note.contains('champions') || note.contains('promotion') || note.contains('playoff')) {
+                  railColor = c.acc;
+                } else if ((sport == 'football' || sport == 'soccer' || isTopFlight) && isTopFlight && total >= 16) {
+                  if (rank <= 4) {
+                    railColor = c.acc;
+                  } else if (rank == 5) {
+                    railColor = const Color(0xFFF59E0B);
+                  } else if (rank == 6) {
+                    railColor = const Color(0xFF3B82F6);
+                  } else if (rank >= total - 2) {
+                    railColor = NexusColors.bad;
+                  }
+                } else if ((sport == 'football' || sport == 'soccer') && rank <= 4) {
+                  railColor = c.acc;
+                } else if ((sport == 'football' || sport == 'soccer') && rank == 5) {
+                  railColor = const Color(0xFFF59E0B);
+                }
+
+                return GestureDetector(
+                  onTap: () {
+                    final s = block.str('sport_slug');
+                    final q = s != null && s.isNotEmpty ? '?sport=${Uri.encodeQueryComponent(s)}' : '';
+                    context.push('/sports/teams/${Uri.encodeComponent(r.team)}$q');
+                  },
+                  child: Tooltip(
+                    message: r.note,
+                    triggerMode: r.note.isEmpty ? TooltipTriggerMode.manual : TooltipTriggerMode.longPress,
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(railColor != null ? 8 : 0, 9, 0, 9),
+                      decoration: BoxDecoration(
+                        color: i == 0 && (sport == 'football' || sport == 'soccer')
+                            ? c.acc.withValues(alpha: 0.06)
+                            : null,
+                        border: Border(
+                          top: BorderSide(color: c.line),
+                          left: railColor != null ? BorderSide(color: railColor, width: 3) : BorderSide.none,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: railColor != null ? 18 : 26,
+                            child: Text(
+                              '${r.rank}',
+                              style: NxText.mono(
+                                color: railColor != null ? c.ink : c.ink3,
+                                weight: railColor != null ? FontWeight.w700 : FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                          TeamBadge(url: r.badge, label: r.team, size: 22),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -366,6 +412,8 @@ class SportsTable extends StatelessWidget {
                 ),
               ),
             ),
+            );
+              },
             ),
         ],
       ),

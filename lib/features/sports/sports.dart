@@ -18,6 +18,7 @@ const sportLabels = {
   'golf': 'Golf',
   'darts': 'Darts',
   'field-hockey': 'Field Hockey',
+  'cricket': 'Cricket',
 };
 
 enum ImageSize { tiny, small, medium }

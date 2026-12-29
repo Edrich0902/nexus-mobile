@@ -284,12 +284,64 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                   ],
                 ),
               'h2h' => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (data.obj('h2h_summary') case final hs? when (hs.integer('played') ?? 0) > 0) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('${hs.integer('home_wins') ?? 0} ${ev.text('home_team')} W', style: NxText.mono(size: 11, weight: FontWeight.w700, color: homeColor)),
+                                Text('${hs.integer('draws') ?? 0} D · ${hs['avg_goals'] ?? 0}/g', style: NxText.mono(size: 10.5, color: c.ink3)),
+                                Text('${hs.integer('away_wins') ?? 0} ${ev.text('away_team')} W', style: NxText.mono(size: 11, weight: FontWeight.w700, color: awayColor)),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(999),
+                              child: SizedBox(
+                                height: 7,
+                                child: Row(
+                                  children: [
+                                    if ((hs.integer('home_wins') ?? 0) > 0)
+                                      Expanded(flex: hs.integer('home_wins')!, child: Container(color: homeColor)),
+                                    if ((hs.integer('draws') ?? 0) > 0)
+                                      Expanded(flex: hs.integer('draws')!, child: Container(color: c.ink3.withValues(alpha: 0.4))),
+                                    if ((hs.integer('away_wins') ?? 0) > 0)
+                                      Expanded(flex: hs.integer('away_wins')!, child: Container(color: awayColor)),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     for (final m in h2h) _h2hRow(context, m, c),
                   ],
                 ),
               _ => Column(
                   children: [
+                    if (!isTourney && data.obj('splits') != null) ...[
+                      Builder(
+                        builder: (_) {
+                          final sp = data.obj('splits')!;
+                          final hs = sp.obj('home');
+                          final aw = sp.obj('away');
+                          if (hs == null && aw == null) return const SizedBox.shrink();
+                          return Column(
+                            children: [
+                              _infoRow(context, LucideIcons.activity, 'Recent record', '${hs?.integer('wins') ?? 0}-${hs?.integer('draws') ?? 0}-${hs?.integer('losses') ?? 0}  vs  ${aw?.integer('wins') ?? 0}-${aw?.integer('draws') ?? 0}-${aw?.integer('losses') ?? 0}'),
+                              _infoRow(context, LucideIcons.flame, 'Streak', '${hs?.str('streak') ?? '—'}  vs  ${aw?.str('streak') ?? '—'}'),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
                     _infoRow(context, LucideIcons.mapPin, ev.text('sport_slug') == 'golf' ? 'Course' : 'Venue', live.str('venue') ?? ev.str('venue') ?? 'TBC'),
                     _infoRow(context, LucideIcons.globe, 'Country', ev.str('country') ?? '—'),
                     if (!isTourney && ev.text('sport_slug') != 'golf')

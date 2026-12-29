@@ -6,9 +6,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexus_mobile/core/api/api_client.dart';
 import 'package:nexus_mobile/core/api/json.dart';
+import 'package:nexus_mobile/core/native/open_external.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
 import 'package:nexus_mobile/features/sports/sport_widgets.dart';
 import 'package:nexus_mobile/features/sports/sports.dart';
+import 'package:nexus_mobile/features/sports/sports_reminders.dart';
 
 final sportsFavoritesProvider = FutureProvider.autoDispose<List<Json>>((ref) async {
   final raw = await ref.watch(apiClientProvider).get('/sports/favorites');
@@ -284,48 +286,147 @@ class _SportsGlobalSearchBarState extends ConsumerState<SportsGlobalSearchBar> {
   }
 }
 
-final sportsFollowingFeedProvider = FutureProvider.autoDispose<({List<Json> upcoming, List<Json> recent})>((ref) async {
-  final favs = await ref.watch(sportsFavoritesProvider.future);
-  if (favs.isEmpty) return (upcoming: <Json>[], recent: <Json>[]);
+final sportsFollowingFeedProvider = FutureProvider.autoDispose<({List<Json> upcoming, List<Json> recent, List<Json> news})>((ref) async {
+  final raw = asJson(await ref.watch(apiClientProvider).get('/sports/following/feed'));
+  final data = raw.obj('data') ?? raw;
+  final live = data.list('live');
+  final upcoming = data.list('upcoming');
+  final recent = data.list('recent');
+  final news = data.list('news');
 
-  final sports = {for (final f in favs) if (f.str('sport_slug')?.isNotEmpty == true) f.text('sport_slug')};
-  final favNames = {for (final f in favs) f.text('name').toLowerCase()};
+  // Keep local kickoff reminders synced with followed fixtures.
+  unawaited(ref.read(sportsRemindersProvider).sync(upcomingOverride: upcoming));
 
-  bool matchesFav(Json e) =>
-      favNames.contains((e.str('home_team') ?? '').toLowerCase()) ||
-      favNames.contains((e.str('away_team') ?? '').toLowerCase()) ||
-      favNames.contains((e.str('league_name') ?? '').toLowerCase());
-
-  final api = ref.watch(apiClientProvider);
-  final seenUp = <Object?>{};
-  final seenRec = <Object?>{};
-  final upcoming = <Json>[];
-  final recent = <Json>[];
-
-  final payloads = await Future.wait(
-    sports.map((s) async {
-      try {
-        return asJson(await api.get('/sports/$s'));
-      } on Object {
-        return const <String, dynamic>{};
-      }
-    }),
+  return (
+    upcoming: [...live, ...upcoming].take(25).toList(),
+    recent: recent.take(25).toList(),
+    news: news.take(12).toList(),
   );
-
-  for (final o in payloads) {
-    for (final e in o.list('upcoming')) {
-      if (matchesFav(e) && seenUp.add(e['id'])) upcoming.add(e);
-    }
-    for (final e in o.list('recent')) {
-      if (matchesFav(e) && seenRec.add(e['id'])) recent.add(e);
-    }
-  }
-
-  upcoming.sort((a, b) => a.text('starts_at').compareTo(b.text('starts_at')));
-  recent.sort((a, b) => b.text('starts_at').compareTo(a.text('starts_at')));
-
-  return (upcoming: upcoming.take(20).toList(), recent: recent.take(20).toList());
 });
+
+class _KickoffRemindersCard extends ConsumerWidget {
+  const _KickoffRemindersCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.nx;
+    final prefs = ref.watch(sportsReminderPrefsProvider).value ?? const SportsReminderPrefs();
+    final leadLabel = prefs.leadMinutes == 60 ? '1h' : '${prefs.leadMinutes}m';
+
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: c.line),
+          bottom: BorderSide(color: c.line),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(
+                prefs.enabled ? LucideIcons.bellRing : LucideIcons.bell,
+                size: 15,
+                color: prefs.enabled ? c.acc : c.ink3,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kickoff reminders',
+                      style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink),
+                    ),
+                    Text(
+                      prefs.enabled
+                          ? 'Alerting $leadLabel before followed kickoffs'
+                          : 'On-device alerts for followed matches',
+                      style: NxText.sans(size: 11.5, color: c.ink3),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => ref.read(sportsReminderPrefsProvider.notifier).setEnabled(!prefs.enabled),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  curve: Curves.easeOutCubic,
+                  width: 38,
+                  height: 22,
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    color: prefs.enabled ? c.acc : c.tint2,
+                    border: Border.all(color: prefs.enabled ? c.acc : c.line),
+                  ),
+                  child: AnimatedAlign(
+                    duration: const Duration(milliseconds: 180),
+                    curve: Curves.easeOutCubic,
+                    alignment: prefs.enabled ? Alignment.centerRight : Alignment.centerLeft,
+                    child: Container(
+                      width: 16,
+                      height: 16,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: prefs.enabled ? c.amb : c.ink2,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            child: prefs.enabled
+                ? Padding(
+                    padding: const EdgeInsets.only(top: 10, left: 25),
+                    child: Row(
+                      children: [
+                        for (final m in const [15, 30, 60]) ...[
+                          GestureDetector(
+                            onTap: () => ref.read(sportsReminderPrefsProvider.notifier).setLeadMinutes(m),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(999),
+                                color: prefs.leadMinutes == m
+                                    ? c.acc.withValues(alpha: 0.16)
+                                    : Colors.transparent,
+                                border: Border.all(
+                                  color: prefs.leadMinutes == m ? c.acc : c.line,
+                                ),
+                              ),
+                              child: Text(
+                                m == 60 ? '1h before' : '${m}m before',
+                                style: NxText.mono(
+                                  size: 11,
+                                  weight: FontWeight.w600,
+                                  color: prefs.leadMinutes == m ? c.acc : c.ink3,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                        ],
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Minimalist "Following" panel listing starred teams, competitions & merged fixture feed.
 class SportsFollowingSection extends ConsumerWidget {
@@ -364,6 +465,8 @@ class SportsFollowingSection extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            const _KickoffRemindersCard(),
+            const SizedBox(height: 16),
             if (teams.isNotEmpty) ...[
               const NxSectionHeader('Followed teams', top: 10),
               Wrap(
@@ -437,9 +540,37 @@ class SportsFollowingSection extends ConsumerWidget {
               ),
             ],
             feed.when(
-              loading: () => Padding(
-                padding: const EdgeInsets.only(top: 22),
-                child: Text('Loading your feed…', style: NxText.sans(size: 13, color: c.ink3)),
+              loading: () => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const NxSectionHeader('Latest news', top: 20),
+                  for (var i = 0; i < 4; i++)
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+                      child: const Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                NxSkeleton(width: 44, height: 9),
+                                SizedBox(height: 8),
+                                NxSkeleton(height: 13),
+                                SizedBox(height: 6),
+                                NxSkeleton(width: 190, height: 13),
+                                SizedBox(height: 8),
+                                NxSkeleton(width: 150, height: 10),
+                              ],
+                            ),
+                          ),
+                          SizedBox(width: 12),
+                          NxSkeleton(width: 92, height: 70, radius: 10),
+                        ],
+                      ),
+                    ),
+                ],
               ),
               error: (_, _) => const SizedBox.shrink(),
               data: (f) => Column(
@@ -453,7 +584,11 @@ class SportsFollowingSection extends ConsumerWidget {
                     const NxSectionHeader('Your recent results', top: 20),
                     for (final (i, e) in f.recent.indexed) SportsEventRow(event: e, first: i == 0),
                   ],
-                  if (f.upcoming.isEmpty && f.recent.isEmpty)
+                  if (f.news.isNotEmpty) ...[
+                    const NxSectionHeader('Latest news', top: 20),
+                    for (final n in f.news) SportsNewsRow(article: n),
+                  ],
+                  if (f.upcoming.isEmpty && f.recent.isEmpty && f.news.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 20),
                       child: Text('No upcoming fixtures or recent results for your followed teams yet.', style: NxText.sans(size: 13, color: c.ink3)),
@@ -468,11 +603,81 @@ class SportsFollowingSection extends ConsumerWidget {
   }
 }
 
+/// Shared editorial news row with optional thumbnail (shown only when available).
+class SportsNewsRow extends StatelessWidget {
+  const SportsNewsRow({required this.article, super.key});
+
+  final Json article;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.nx;
+    final img = article.str('image_url');
+    final hasImg = img != null && img.isNotEmpty;
+    final url = article.str('url');
+    final desc = article.str('description');
+    final source = article.str('source') ?? 'ESPN';
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: (url != null && url.isNotEmpty) ? () => openInAppBrowser(url) : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    source.toUpperCase(),
+                    style: NxText.mono(size: 9.5, weight: FontWeight.w700, color: c.acc),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    article.text('headline'),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: NxText.sans(size: 14, weight: FontWeight.w600, color: c.ink, height: 1.25),
+                  ),
+                  if (desc != null && desc.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      desc,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: NxText.sans(size: 12, color: c.ink3, height: 1.35),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (hasImg) ...[
+              const SizedBox(width: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: 92,
+                  height: 70,
+                  child: NxImage(url: img, fit: BoxFit.cover),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Opens a minimalist bottom sheet for competition, date window, status, favourites, and grouping.
 Future<SportsFilterState?> showSportsFilterSheet(
   BuildContext context, {
   required SportsFilterState current,
   required List<String> leagueNames,
+  Map<String, String?> leagueBadges = const {},
 }) {
   return showModalBottomSheet<SportsFilterState>(
     context: context,
@@ -482,15 +687,24 @@ Future<SportsFilterState?> showSportsFilterSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (ctx) => _FilterSheetBody(initial: current, leagueNames: leagueNames),
+    builder: (ctx) => _FilterSheetBody(
+      initial: current,
+      leagueNames: leagueNames,
+      leagueBadges: leagueBadges,
+    ),
   );
 }
 
 class _FilterSheetBody extends StatefulWidget {
-  const _FilterSheetBody({required this.initial, required this.leagueNames});
+  const _FilterSheetBody({
+    required this.initial,
+    required this.leagueNames,
+    this.leagueBadges = const {},
+  });
 
   final SportsFilterState initial;
   final List<String> leagueNames;
+  final Map<String, String?> leagueBadges;
 
   @override
   State<_FilterSheetBody> createState() => _FilterSheetBodyState();
@@ -503,18 +717,27 @@ class _FilterSheetBodyState extends State<_FilterSheetBody> {
   Widget build(BuildContext context) {
     final c = context.nx;
 
-    Widget chip(String label, bool active, VoidCallback onTap) => GestureDetector(
+    Widget chip(String label, bool active, VoidCallback onTap, {String? badgeUrl}) => GestureDetector(
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            padding: EdgeInsets.fromLTRB(badgeUrl != null ? 7 : 12, badgeUrl != null ? 5 : 7, 12, badgeUrl != null ? 5 : 7),
             decoration: BoxDecoration(
               color: active ? c.acc.withValues(alpha: 0.16) : c.tint,
               borderRadius: BorderRadius.circular(NxRadius.pill),
               border: Border.all(color: active ? c.acc : c.line),
             ),
-            child: Text(
-              label,
-              style: NxText.sans(size: 12.5, weight: FontWeight.w600, color: active ? c.acc : c.ink2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (badgeUrl != null) ...[
+                  TeamBadge(url: badgeUrl, label: label, size: 16),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  style: NxText.sans(size: 12.5, weight: FontWeight.w600, color: active ? c.acc : c.ink2),
+                ),
+              ],
             ),
           ),
         );
@@ -577,7 +800,12 @@ class _FilterSheetBodyState extends State<_FilterSheetBody> {
                 children: [
                   chip('All', _state.league.isEmpty, () => setState(() => _state = _state.copyWith(league: ''))),
                   for (final name in widget.leagueNames)
-                    chip(name, _state.league == name, () => setState(() => _state = _state.copyWith(league: name))),
+                    chip(
+                      name,
+                      _state.league == name,
+                      () => setState(() => _state = _state.copyWith(league: name)),
+                      badgeUrl: widget.leagueBadges[name],
+                    ),
                 ],
               ),
             ],
