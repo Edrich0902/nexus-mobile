@@ -36,17 +36,50 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _error;
   int _rejections = 0;
   late Timer _clock;
+  Timer? _autofillTimer;
   DateTime _now = DateTime.now();
+  String _prevEmail = '';
+  String _prevPassword = '';
+  bool _autoSubmitted = false;
 
   @override
   void initState() {
     super.initState();
     _clock = Timer.periodic(const Duration(seconds: 30), (_) => setState(() => _now = DateTime.now()));
+    _email.addListener(_onFieldChanged);
+    _password.addListener(_onFieldChanged);
+  }
+
+  void _onFieldChanged() {
+    final e = _email.text;
+    final p = _password.text;
+    final emailJumped = e.length - _prevEmail.length >= 4;
+    final passJumped = p.length - _prevPassword.length >= 4;
+    _prevEmail = e;
+    _prevPassword = p;
+
+    if (e.isEmpty || p.isEmpty) {
+      _autoSubmitted = false;
+      return;
+    }
+
+    // iOS Face ID / Keychain Autofill populates both fields programmatically in a burst.
+    if ((emailJumped || passJumped) && !_busy && !_autoSubmitted) {
+      _autofillTimer?.cancel();
+      _autofillTimer = Timer(const Duration(milliseconds: 220), () {
+        if (!mounted || _busy || _autoSubmitted) return;
+        if (_email.text.trim().contains('@') && _password.text.isNotEmpty) {
+          _autoSubmitted = true;
+          unawaited(_submit());
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
     _clock.cancel();
+    _autofillTimer?.cancel();
     _email.dispose();
     _password.dispose();
     super.dispose();

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexus_mobile/core/api/api_client.dart';
 import 'package:nexus_mobile/core/api/json.dart';
@@ -126,22 +127,9 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
           const SizedBox(height: 12),
         ],
 
-        // Dual-color Open Poster Hero (flat floating crests)
-        Container(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(NxRadius.xl),
-            border: Border.all(color: acc.withValues(alpha: 0.22)),
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                homeColor.withValues(alpha: 0.2),
-                c.surface,
-                awayColor.withValues(alpha: 0.18),
-              ],
-            ),
-          ),
+        // Open Floating Dual-Color Hero (no card box — blends straight into full-bleed backdrop!)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 16),
           child: Column(
             children: [
               Row(
@@ -149,7 +137,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                 children: [
                   Text(
                     ev.flag('is_live') ? (ev.str('live_clock') ?? 'LIVE') : isTourney ? 'TOURNAMENT' : (ev.str('status') ?? 'UPCOMING'),
-                    style: NxText.mono(size: 10, weight: FontWeight.w800, color: acc),
+                    style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: acc),
                   ),
                   Text(ev.str('event_date') ?? 'TBD', style: NxText.mono(size: 11, color: c.ink3)),
                 ],
@@ -157,11 +145,11 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
               const SizedBox(height: 18),
               if (isTourney) ...[
                 if (ev.str('league_badge_url') != null)
-                  SizedBox(width: 60, height: 60, child: NxImage(url: sizedImage(ev.str('league_badge_url'), ImageSize.small), fit: BoxFit.contain)),
+                  SizedBox(width: 64, height: 64, child: NxImage(url: sizedImage(ev.str('league_badge_url'), ImageSize.small), fit: BoxFit.contain)),
                 const SizedBox(height: 10),
-                Text(ev.text('name'), textAlign: TextAlign.center, style: NxText.serif(size: 28, color: c.ink, height: 1.05)),
+                Text(ev.text('name'), textAlign: TextAlign.center, style: NxText.serif(size: 30, color: c.ink, height: 1.05)),
                 const SizedBox(height: 4),
-                Text([ev.str('venue'), ev.str('country')].whereType<String>().join(' · '), style: NxText.sans(size: 12.5, color: c.ink3)),
+                Text([ev.str('venue'), ev.str('country')].whereType<String>().join(' · '), style: NxText.sans(size: 12.5, color: c.ink2)),
               ] else
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,7 +159,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                       padding: const EdgeInsets.only(top: 12, left: 6, right: 6),
                       child: Text(
                         ev.integer('home_score') != null && ev.integer('away_score') != null ? '${ev.integer('home_score')}–${ev.integer('away_score')}' : 'vs',
-                        style: ev.integer('home_score') != null ? NxText.mono(size: 30, weight: FontWeight.w800, color: c.ink) : NxText.serif(size: 28, color: c.acc),
+                        style: ev.integer('home_score') != null ? NxText.mono(size: 32, weight: FontWeight.w800, color: c.ink) : NxText.serif(size: 28, color: c.acc),
                       ),
                     ),
                     Expanded(child: _heroTeam(context, ev.str('away_team'), ev.str('away_badge_url'), awayForm)),
@@ -180,7 +168,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 10),
 
         // Clean Underline Tabs
         Container(
@@ -212,91 +200,106 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
         ),
         const SizedBox(height: 12),
 
-        // Open Body Content (NO card-in-card!)
-        switch (activeTab) {
-          'leaderboard' => Column(
-              children: [
-                for (final r in leaderboard)
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
-                    child: Row(
-                      children: [
-                        SizedBox(width: 28, child: Text('${r.integer('rank') ?? '—'}', style: NxText.mono(size: 12, color: c.ink3))),
-                        Expanded(child: Text(r.text('name'), style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink))),
-                        Text(r.text('score'), style: NxText.mono(size: 13.5, weight: FontWeight.w800, color: gold)),
-                      ],
-                    ),
-                  ),
-              ],
+        // Smooth animated tab transition (matching web)
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, anim) => FadeTransition(
+            opacity: anim,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(anim),
+              child: child,
             ),
-          'stats' => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final s in stats) _statBar(s, homeColor, awayColor, c),
-                if (timeline.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  Text('TIMELINE', style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: c.acc)),
-                  const SizedBox(height: 8),
-                  for (final t in timeline)
-                    Container(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+          ),
+          child: KeyedSubtree(
+            key: ValueKey(activeTab),
+            child: switch (activeTab) {
+              'leaderboard' => Column(
+                  children: [
+                    for (final r in leaderboard)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+                        child: Row(
+                          children: [
+                            SizedBox(width: 28, child: Text('${r.integer('rank') ?? '—'}', style: NxText.mono(size: 12, color: c.ink3))),
+                            Expanded(child: Text(r.text('name'), style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink))),
+                            Text(r.text('score'), style: NxText.mono(size: 13.5, weight: FontWeight.w800, color: gold)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              'stats' => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final s in stats) _statBar(s, homeColor, awayColor, c),
+                    if (timeline.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      Text('TIMELINE', style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: c.acc)),
+                      const SizedBox(height: 8),
+                      for (final t in timeline)
+                        Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(width: 40, child: Text(t.text('time'), style: NxText.mono(size: 11.5, weight: FontWeight.w700, color: c.acc))),
+                              Expanded(child: Text(t.text('text'), style: NxText.sans(size: 13, color: c.ink2))),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ],
+                ),
+              'lineups' => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(ev.text('home_team').toUpperCase(), style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: homeColor)),
+                    const SizedBox(height: 6),
+                    for (final p in lineups?.list('home') ?? const <Json>[]) _lineupRow(context, p, homeColor, c),
+                    const SizedBox(height: 18),
+                    Text(ev.text('away_team').toUpperCase(), style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: awayColor)),
+                    const SizedBox(height: 6),
+                    for (final p in lineups?.list('away') ?? const <Json>[]) _lineupRow(context, p, awayColor, c),
+                  ],
+                ),
+              'table' => Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
                       child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SizedBox(width: 40, child: Text(t.text('time'), style: NxText.mono(size: 11.5, weight: FontWeight.w700, color: c.acc))),
-                          Expanded(child: Text(t.text('text'), style: NxText.sans(size: 13, color: c.ink2))),
+                          SizedBox(width: 24, child: Text('#', style: NxText.mono(size: 10, color: c.ink3))),
+                          Expanded(child: Text('TEAM', style: NxText.mono(size: 10, color: c.ink3))),
+                          SizedBox(width: 28, child: Text('P', textAlign: TextAlign.right, style: NxText.mono(size: 10, color: c.ink3))),
+                          SizedBox(width: 32, child: Text('GD', textAlign: TextAlign.right, style: NxText.mono(size: 10, color: c.ink3))),
+                          SizedBox(width: 36, child: Text('PTS', textAlign: TextAlign.right, style: NxText.mono(size: 10, color: c.ink3))),
                         ],
                       ),
                     ),
-                ],
-              ],
-            ),
-          'lineups' => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(ev.text('home_team').toUpperCase(), style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: homeColor)),
-                const SizedBox(height: 6),
-                for (final p in lineups?.list('home') ?? const <Json>[]) _lineupRow(context, p, homeColor, c),
-                const SizedBox(height: 18),
-                Text(ev.text('away_team').toUpperCase(), style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: awayColor)),
-                const SizedBox(height: 6),
-                for (final p in lineups?.list('away') ?? const <Json>[]) _lineupRow(context, p, awayColor, c),
-              ],
-            ),
-          'table' => Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                  child: Row(
-                    children: [
-                      SizedBox(width: 24, child: Text('#', style: NxText.mono(size: 10, color: c.ink3))),
-                      Expanded(child: Text('TEAM', style: NxText.mono(size: 10, color: c.ink3))),
-                      SizedBox(width: 28, child: Text('P', textAlign: TextAlign.right, style: NxText.mono(size: 10, color: c.ink3))),
-                      SizedBox(width: 32, child: Text('GD', textAlign: TextAlign.right, style: NxText.mono(size: 10, color: c.ink3))),
-                      SizedBox(width: 36, child: Text('PTS', textAlign: TextAlign.right, style: NxText.mono(size: 10, color: c.ink3))),
-                    ],
-                  ),
+                    for (var i = 0; i < standings.length; i++) _standingRow(context, standings[i], i, c),
+                  ],
                 ),
-                for (var i = 0; i < standings.length; i++) _standingRow(context, standings[i], i, c),
-              ],
-            ),
-          'h2h' => Column(
-              children: [
-                for (final m in h2h) _h2hRow(context, m, c),
-              ],
-            ),
-          _ => Column(
-              children: [
-                _infoRow(context, ev.text('sport_slug') == 'golf' ? 'Course' : 'Venue', live.str('venue') ?? ev.str('venue') ?? 'TBC'),
-                _infoRow(context, 'Country', ev.str('country') ?? '—'),
-                if (!isTourney && ev.text('sport_slug') != 'golf')
-                  _infoRow(context, 'Referee', live.str('referee') ?? 'Awaiting feed'),
-                _infoRow(context, isTourney ? 'Tour' : 'Competition', ev.str('league_name') ?? ev.text('sport_slug')),
-              ],
-            ),
-        },
+              'h2h' => Column(
+                  children: [
+                    for (final m in h2h) _h2hRow(context, m, c),
+                  ],
+                ),
+              _ => Column(
+                  children: [
+                    _infoRow(context, LucideIcons.mapPin, ev.text('sport_slug') == 'golf' ? 'Course' : 'Venue', live.str('venue') ?? ev.str('venue') ?? 'TBC'),
+                    _infoRow(context, LucideIcons.globe, 'Country', ev.str('country') ?? '—'),
+                    if (!isTourney && ev.text('sport_slug') != 'golf')
+                      _infoRow(context, LucideIcons.userCheck, 'Referee', live.str('referee') ?? 'Awaiting feed'),
+                    _infoRow(context, LucideIcons.trophy, isTourney ? 'Tour' : 'Competition', ev.str('league_name') ?? ev.text('sport_slug')),
+                  ],
+                ),
+            },
+          ),
+        ),
       ],
     );
   }
@@ -524,16 +527,18 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     );
   }
 
-  Widget _infoRow(BuildContext context, String label, String value) {
+  Widget _infoRow(BuildContext context, IconData icon, String label, String value) {
     final c = context.nx;
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 13),
       decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          Icon(icon, size: 15, color: c.ink3),
+          const SizedBox(width: 10),
           Text(label.toUpperCase(), style: NxText.mono(size: 10.5, color: c.ink3)),
-          Flexible(child: Text(value, textAlign: TextAlign.right, style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink))),
+          const SizedBox(width: 12),
+          Expanded(child: Text(value, textAlign: TextAlign.right, style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink))),
         ],
       ),
     );

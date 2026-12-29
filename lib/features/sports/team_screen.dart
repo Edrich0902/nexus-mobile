@@ -94,80 +94,65 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Atmospheric Club Poster Hero
-        Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(NxRadius.xl),
-            border: Border.all(color: accent.withValues(alpha: 0.28)),
-            gradient: RadialGradient(
-              center: const Alignment(-0.75, -1.1),
-              radius: 1.5,
-              colors: [accent.withValues(alpha: 0.26), c.surface],
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 68,
-                      height: 68,
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: c.amb.withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: accent.withValues(alpha: 0.3)),
-                      ),
-                      child: profile.str('badge_url') != null
-                          ? NxImage(url: sizedImage(profile.str('badge_url'), ImageSize.small), fit: BoxFit.contain)
-                          : Center(
-                              child: Text(
-                                profile.text('name').trim().isEmpty ? '—' : profile.text('name').trim()[0].toUpperCase(),
-                                style: NxText.mono(size: 20, weight: FontWeight.w800, color: accent),
-                              ),
+        // Open Floating Club/Player Hero (no card box — blends straight into full-bleed backdrop!)
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 10, 2, 18),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 68,
+                    height: 68,
+                    child: profile.str('badge_url') != null
+                        ? NxImage(url: sizedImage(profile.str('badge_url'), ImageSize.small), fit: BoxFit.contain)
+                        : Center(
+                            child: Text(
+                              profile.text('name').trim().isEmpty ? '—' : profile.text('name').trim()[0].toUpperCase(),
+                              style: NxText.mono(size: 24, weight: FontWeight.w800, color: accent),
                             ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('${profile.text('kind').toUpperCase()} · ${profile.text('sport_slug').toUpperCase()}', style: NxText.mono(size: 10, weight: FontWeight.w800, color: accent)),
-                          Text(profile.text('name'), style: NxText.serif(size: 30, color: c.ink, height: 1.06)),
-                          Text(
-                            [profile.str('stadium'), profile.str('country'), profile.str('formed_year')].whereType<String>().join(' · '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: NxText.sans(size: 12, color: c.ink2),
                           ),
-                        ],
-                      ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${profile.text('kind').toUpperCase()} · ${profile.text('sport_slug').toUpperCase()}', style: NxText.mono(size: 10, weight: FontWeight.w800, color: accent)),
+                        Text(profile.text('name'), style: NxText.serif(size: 32, color: c.ink, height: 1.04)),
+                        Text(
+                          [profile.str('stadium'), profile.str('country'), profile.str('formed_year')].whereType<String>().join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: NxText.sans(size: 12, color: c.ink2),
+                        ),
+                      ],
                     ),
-                    if (profile.str('jersey_url') != null) ...[
-                      const SizedBox(width: 8),
-                      SizedBox(width: 48, height: 48, child: NxImage(url: profile.str('jersey_url'), fit: BoxFit.contain)),
-                    ],
+                  ),
+                  if (profile.str('jersey_url') != null) ...[
+                    const SizedBox(width: 8),
+                    SizedBox(width: 50, height: 50, child: NxImage(url: profile.str('jersey_url'), fit: BoxFit.contain)),
                   ],
-                ),
+                ],
               ),
+            ),
 
-              // Editorial Standing Ledger Ribbon
-              if (primary != null)
-                GestureDetector(
-                  onTap: () {
-                    final lid = primary.integer('league_id');
-                    if (lid != null && lid > 0) context.push('/sports/leagues/$lid');
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
-                    decoration: BoxDecoration(
-                      color: c.amb.withValues(alpha: 0.55),
-                      border: Border(top: BorderSide(color: accent.withValues(alpha: 0.2))),
+            // Editorial Standing Ledger Ribbon (open hairlines, no outer card box)
+            if (primary != null)
+              GestureDetector(
+                onTap: () {
+                  final lid = primary.integer('league_id');
+                  if (lid != null && lid > 0) context.push('/sports/leagues/$lid');
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(color: accent.withValues(alpha: 0.28)),
+                      bottom: BorderSide(color: c.line),
                     ),
+                  ),
                     child: Row(
                       children: [
                         Text('POS', style: NxText.mono(size: 9, color: c.ink3)),
@@ -237,7 +222,6 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                 ),
             ],
           ),
-        ),
         const SizedBox(height: 20),
 
         // Clean Underline Tabs
@@ -270,17 +254,31 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
         ),
         const SizedBox(height: 8),
 
-        if (activeTab == 'stats')
-          _buildStats(playerStats, accent, c)
-        else if (activeTab == 'fixtures' || activeTab == 'results')
-          _buildMatches(context, activeTab == 'fixtures' ? upcoming : results, activeTab == 'results', accent, c)
-        else if (activeTab == 'roster')
-          _buildRoster(context, roster, accent, c)
-        else
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Text(profile.str('description') ?? 'No biography available yet.', style: NxText.sans(size: 13.5, color: c.ink2)),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, anim) => FadeTransition(
+            opacity: anim,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(anim),
+              child: child,
+            ),
           ),
+          child: KeyedSubtree(
+            key: ValueKey(activeTab),
+            child: activeTab == 'stats'
+                ? _buildStats(playerStats, accent, c)
+                : (activeTab == 'fixtures' || activeTab == 'results')
+                    ? _buildMatches(context, activeTab == 'fixtures' ? upcoming : results, activeTab == 'results', accent, c)
+                    : activeTab == 'roster'
+                        ? _buildRoster(context, roster, accent, c)
+                        : Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            child: Text(profile.str('description') ?? 'No biography available yet.', style: NxText.sans(size: 13.5, color: c.ink2)),
+                          ),
+          ),
+        ),
       ],
     );
   }
@@ -398,6 +396,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
   }
 
   Widget _buildRoster(BuildContext context, List<Json> roster, Color accent, NexusColors c) {
+    final hasJerseys = roster.any((p) => (p.str('jersey')?.trim() ?? '').isNotEmpty);
     return Column(
       children: [
         for (final p in roster)
@@ -412,12 +411,21 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
               decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
               child: Row(
                 children: [
-                  SizedBox(width: 28, child: Text(p.str('jersey')?.isNotEmpty == true ? p.text('jersey') : '—', textAlign: TextAlign.center, style: NxText.mono(size: 12, weight: FontWeight.w800, color: accent))),
-                  const SizedBox(width: 8),
+                  if (hasJerseys) ...[
+                    SizedBox(
+                      width: 26,
+                      child: Text(
+                        p.str('jersey')?.isNotEmpty == true ? p.text('jersey') : '·',
+                        textAlign: TextAlign.center,
+                        style: NxText.mono(size: 12, weight: FontWeight.w800, color: accent),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                   ClipOval(
                     child: Container(
-                      width: 38,
-                      height: 38,
+                      width: 40,
+                      height: 40,
                       color: c.tint2,
                       alignment: Alignment.center,
                       child: p.str('thumb_url') != null
@@ -434,19 +442,118 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(p.text('name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 14, weight: FontWeight.w600, color: c.ink)),
-                        if (p.str('nationality') != null && p.text('nationality').isNotEmpty)
-                          Text(p.text('nationality'), style: NxText.sans(size: 11.5, color: c.ink3)),
+                        if (p.str('nationality') != null && p.text('nationality').isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            '${_countryFlag(p.text('nationality'))} ${p.text('nationality')}'.trim(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: NxText.sans(size: 11.5, color: c.ink3),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  if (p.text('position').isNotEmpty)
-                    Text(p.text('position').toUpperCase(), style: NxText.mono(size: 9.5, weight: FontWeight.w700, color: c.ink3)),
+                  if (p.text('position').isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    _positionChip(p.text('position')),
+                  ],
                 ],
               ),
             ),
           ),
       ],
     );
+  }
+
+  Widget _positionChip(String position) {
+    final p = position.toLowerCase();
+    final Color tone;
+    if (RegExp('forward|striker|wing|attack|fly|outside').hasMatch(p)) {
+      tone = const Color(0xFFF59E0B); // amber
+    } else if (RegExp('midfield|center|centre|scrum|half|inside').hasMatch(p)) {
+      tone = const Color(0xFF4FC3B4); // teal
+    } else if (RegExp('goalkeeper|goalie|keeper|fullback').hasMatch(p)) {
+      tone = const Color(0xFF34D399); // emerald
+    } else {
+      tone = const Color(0xFF60A5FA); // blue (defenders, props, locks, hookers, flankers)
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: tone.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: tone.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        position.toUpperCase(),
+        style: NxText.mono(size: 9.5, weight: FontWeight.w800, color: tone),
+      ),
+    );
+  }
+
+  String _countryFlag(String country) {
+    final c = country.trim().toLowerCase();
+    const map = <String, String>{
+      'australia': '🇦🇺',
+      'new zealand': '🇳🇿',
+      'south africa': '🇿🇦',
+      'england': '🏴󠁧󠁢󠁥󠁮󠁧󠁿',
+      'scotland': '🏴󠁧󠁢󠁳󠁣󠁴󠁿',
+      'wales': '🏴󠁧󠁢󠁷󠁬󠁳󠁿',
+      'ireland': '🇮🇪',
+      'france': '🇫🇷',
+      'italy': '🇮🇹',
+      'argentina': '🇦🇷',
+      'japan': '🇯🇵',
+      'fiji': '🇫🇯',
+      'samoa': '🇼🇸',
+      'tonga': '🇹🇴',
+      'spain': '🇪🇸',
+      'germany': '🇩🇪',
+      'portugal': '🇵🇹',
+      'brazil': '🇧🇷',
+      'netherlands': '🇳🇱',
+      'belgium': '🇧🇪',
+      'croatia': '🇭🇷',
+      'norway': '🇳🇴',
+      'sweden': '🇸🇪',
+      'denmark': '🇩🇰',
+      'poland': '🇵🇱',
+      'switzerland': '🇨🇭',
+      'austria': '🇦🇹',
+      'united states': '🇺🇸',
+      'usa': '🇺🇸',
+      'canada': '🇨🇦',
+      'uruguay': '🇺🇾',
+      'colombia': '🇨🇴',
+      'georgia': '🇬🇪',
+      'romania': '🇷🇴',
+      'chile': '🇨🇱',
+      'namibia': '🇳🇦',
+      'hong kong': '🇭🇰',
+      'senegal': '🇸🇳',
+      'nigeria': '🇳🇬',
+      'ghana': '🇬🇭',
+      'morocco': '🇲🇦',
+      'egypt': '🇪🇬',
+      'ivory coast': '🇨🇮',
+      'cameroon': '🇨🇲',
+      'south korea': '🇰🇷',
+      'korea': '🇰🇷',
+      'mexico': '🇲🇽',
+      'ukraine': '🇺🇦',
+      'serbia': '🇷🇸',
+      'czech republic': '🇨🇿',
+      'czechia': '🇨🇿',
+      'hungary': '🇭🇺',
+      'greece': '🇬🇷',
+      'turkey': '🇹🇷',
+      'scotland uk': '🏴󠁧󠁢󠁳󠁣󠁴󠁿',
+      'united kingdom': '🇬🇧',
+    };
+    return map[c] ?? '';
   }
 
   Widget _miniFallback(String name, NexusColors c) {

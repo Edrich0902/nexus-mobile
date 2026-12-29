@@ -146,10 +146,24 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
         ),
         const SizedBox(height: 8),
 
-        if (_tab == 'standings')
-          _buildTable(context, standings, c)
-        else
-          _buildMatches(context, _tab == 'upcoming' ? upcoming : results, _tab == 'results', c),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, anim) => FadeTransition(
+            opacity: anim,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(anim),
+              child: child,
+            ),
+          ),
+          child: KeyedSubtree(
+            key: ValueKey(_tab),
+            child: _tab == 'standings'
+                ? _buildTable(context, standings, c)
+                : _buildMatches(context, _tab == 'upcoming' ? upcoming : results, _tab == 'results', c),
+          ),
+        ),
       ],
     );
   }
