@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nexus_mobile/core/api/api_client.dart';
 import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
+import 'package:nexus_mobile/features/sports/sport_widgets.dart';
 import 'package:nexus_mobile/features/sports/sports.dart';
 
 final sportsFavoritesProvider = FutureProvider.autoDispose<List<Json>>((ref) async {
@@ -280,7 +281,50 @@ class _SportsGlobalSearchBarState extends ConsumerState<SportsGlobalSearchBar> {
   }
 }
 
-/// Minimalist "Following" panel listing starred teams & competitions.
+final sportsFollowingFeedProvider = FutureProvider.autoDispose<({List<Json> upcoming, List<Json> recent})>((ref) async {
+  final favs = await ref.watch(sportsFavoritesProvider.future);
+  if (favs.isEmpty) return (upcoming: <Json>[], recent: <Json>[]);
+
+  final sports = {for (final f in favs) if (f.str('sport_slug')?.isNotEmpty == true) f.text('sport_slug')};
+  final favNames = {for (final f in favs) f.text('name').toLowerCase()};
+
+  bool matchesFav(Json e) =>
+      favNames.contains((e.str('home_team') ?? '').toLowerCase()) ||
+      favNames.contains((e.str('away_team') ?? '').toLowerCase()) ||
+      favNames.contains((e.str('league_name') ?? '').toLowerCase());
+
+  final api = ref.watch(apiClientProvider);
+  final seenUp = <Object?>{};
+  final seenRec = <Object?>{};
+  final upcoming = <Json>[];
+  final recent = <Json>[];
+
+  final payloads = await Future.wait(
+    sports.map((s) async {
+      try {
+        return asJson(await api.get('/sports/$s'));
+      } on Object {
+        return const <String, dynamic>{};
+      }
+    }),
+  );
+
+  for (final o in payloads) {
+    for (final e in o.list('upcoming')) {
+      if (matchesFav(e) && seenUp.add(e['id'])) upcoming.add(e);
+    }
+    for (final e in o.list('recent')) {
+      if (matchesFav(e) && seenRec.add(e['id'])) recent.add(e);
+    }
+  }
+
+  upcoming.sort((a, b) => a.text('starts_at').compareTo(b.text('starts_at')));
+  recent.sort((a, b) => b.text('starts_at').compareTo(a.text('starts_at')));
+
+  return (upcoming: upcoming.take(20).toList(), recent: recent.take(20).toList());
+});
+
+/// Minimalist "Following" panel listing starred teams, competitions & merged fixture feed.
 class SportsFollowingSection extends ConsumerWidget {
   const SportsFollowingSection({super.key});
 
@@ -288,6 +332,7 @@ class SportsFollowingSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.nx;
     final favs = ref.watch(sportsFavoritesProvider);
+    final feed = ref.watch(sportsFollowingFeedProvider);
 
     return favs.when(
       loading: () => const Padding(
@@ -388,6 +433,31 @@ class SportsFollowingSection extends ConsumerWidget {
                 ],
               ),
             ],
+            feed.when(
+              loading: () => Padding(
+                padding: const EdgeInsets.only(top: 22),
+                child: Text('Loading your feed…', style: NxText.sans(size: 13, color: c.ink3)),
+              ),
+              error: (_, _) => const SizedBox.shrink(),
+              data: (f) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (f.upcoming.isNotEmpty) ...[
+                    const NxSectionHeader('Your upcoming', top: 20),
+                    for (final (i, e) in f.upcoming.indexed) SportsEventRow(event: e, first: i == 0),
+                  ],
+                  if (f.recent.isNotEmpty) ...[
+                    const NxSectionHeader('Your recent results', top: 20),
+                    for (final (i, e) in f.recent.indexed) SportsEventRow(event: e, first: i == 0),
+                  ],
+                  if (f.upcoming.isEmpty && f.recent.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 20),
+                      child: Text('No upcoming fixtures or recent results for your followed teams yet.', style: NxText.sans(size: 13, color: c.ink3)),
+                    ),
+                ],
+              ),
+            ),
           ],
         );
       },

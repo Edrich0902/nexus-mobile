@@ -103,6 +103,7 @@ class _SportScreenState extends ConsumerState<SportScreen> {
         _liveOverview = null;
         ref.invalidate(sportOverviewProvider(widget.sport));
         ref.invalidate(sportsFavoritesProvider);
+        ref.invalidate(sportsFollowingFeedProvider);
         await ref.read(sportOverviewProvider(widget.sport).future);
       },
       children: [
