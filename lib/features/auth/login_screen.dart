@@ -40,6 +40,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   DateTime _now = DateTime.now();
   String _prevEmail = '';
   String _prevPassword = '';
+  DateTime? _emailJumpAt;
+  DateTime? _passJumpAt;
   bool _autoSubmitted = false;
 
   @override
@@ -53,18 +55,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   void _onFieldChanged() {
     final e = _email.text;
     final p = _password.text;
-    final emailJumped = e.length - _prevEmail.length >= 4;
-    final passJumped = p.length - _prevPassword.length >= 4;
+    final now = DateTime.now();
+    if (_prevEmail.isEmpty && e.length >= 4) _emailJumpAt = now;
+    if (_prevPassword.isEmpty && p.length >= 4) _passJumpAt = now;
     _prevEmail = e;
     _prevPassword = p;
 
     if (e.isEmpty || p.isEmpty) {
       _autoSubmitted = false;
+      if (e.isEmpty) _emailJumpAt = null;
+      if (p.isEmpty) _passJumpAt = null;
       return;
     }
 
-    // iOS Face ID / Keychain Autofill populates both fields programmatically in a burst.
-    if ((emailJumped || passJumped) && !_busy && !_autoSubmitted) {
+    // iOS Face ID / Keychain Autofill populates both empty fields in a single burst.
+    final bothBurst = _emailJumpAt != null &&
+        _passJumpAt != null &&
+        _emailJumpAt!.difference(_passJumpAt!).abs().inMilliseconds <= 150;
+    if (bothBurst && !_busy && !_autoSubmitted) {
       _autofillTimer?.cancel();
       _autofillTimer = Timer(const Duration(milliseconds: 220), () {
         if (!mounted || _busy || _autoSubmitted) return;
@@ -103,6 +111,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       setState(() {
         _error = err.field('email') ?? err.message;
         _rejections++;
+        _autoSubmitted = false;
         _password.clear();
       });
     } finally {

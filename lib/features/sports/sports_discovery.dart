@@ -107,35 +107,38 @@ class _SportsGlobalSearchBarState extends ConsumerState<SportsGlobalSearchBar> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          controller: _ctrl,
-          onChanged: _onChanged,
-          textInputAction: TextInputAction.search,
-          style: NxText.sans(size: 14, color: c.ink),
-          decoration: InputDecoration(
-            hintText: 'Search teams, leagues or matches…',
-            hintStyle: NxText.sans(size: 14, color: c.ink3),
-            prefixIcon: Icon(LucideIcons.search, size: 17, color: c.ink3),
-            suffixIcon: _ctrl.text.isNotEmpty
-                ? IconButton(
-                    icon: Icon(LucideIcons.x, size: 16, color: c.ink3),
-                    onPressed: _clear,
-                  )
-                : null,
-            filled: true,
-            fillColor: c.surface,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(NxRadius.pill),
-              borderSide: BorderSide(color: c.line),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(NxRadius.pill),
-              borderSide: BorderSide(color: c.line),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(NxRadius.pill),
-              borderSide: BorderSide(color: c.acc.withValues(alpha: 0.55)),
+        ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _ctrl,
+          builder: (context, value, _) => TextField(
+            controller: _ctrl,
+            onChanged: _onChanged,
+            textInputAction: TextInputAction.search,
+            style: NxText.sans(size: 14, color: c.ink),
+            decoration: InputDecoration(
+              hintText: 'Search teams, leagues or matches…',
+              hintStyle: NxText.sans(size: 14, color: c.ink3),
+              prefixIcon: Icon(LucideIcons.search, size: 17, color: c.ink3),
+              suffixIcon: value.text.isNotEmpty
+                  ? IconButton(
+                      icon: Icon(LucideIcons.x, size: 16, color: c.ink3),
+                      onPressed: _clear,
+                    )
+                  : null,
+              filled: true,
+              fillColor: c.surface,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(NxRadius.pill),
+                borderSide: BorderSide(color: c.line),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(NxRadius.pill),
+                borderSide: BorderSide(color: c.line),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(NxRadius.pill),
+                borderSide: BorderSide(color: c.acc.withValues(alpha: 0.55)),
+              ),
             ),
           ),
         ),
