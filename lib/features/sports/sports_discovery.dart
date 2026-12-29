@@ -286,19 +286,24 @@ class _SportsGlobalSearchBarState extends ConsumerState<SportsGlobalSearchBar> {
   }
 }
 
-final sportsFollowingFeedProvider = FutureProvider.autoDispose<({List<Json> upcoming, List<Json> recent})>((ref) async {
+final sportsFollowingFeedProvider = FutureProvider.autoDispose<({List<Json> upcoming, List<Json> recent, List<Json> news})>((ref) async {
   final raw = asJson(await ref.watch(apiClientProvider).get('/sports/following/feed'));
   final data = raw.obj('data') ?? raw;
   final live = data.list('live');
   final upcoming = data.list('upcoming');
   final recent = data.list('recent');
+  final news = data.list('news');
 
   // Keep Next Match home-screen widget & local kickoff reminders synced.
   final top = live.isNotEmpty ? live.first : (upcoming.isNotEmpty ? upcoming.first : null);
   unawaited(ref.read(homeWidgetSyncProvider).syncNextMatch(top, isLive: live.isNotEmpty));
   unawaited(ref.read(sportsRemindersProvider).sync(upcomingOverride: upcoming));
 
-  return (upcoming: [...live, ...upcoming].take(25).toList(), recent: recent.take(25).toList());
+  return (
+    upcoming: [...live, ...upcoming].take(25).toList(),
+    recent: recent.take(25).toList(),
+    news: news.take(12).toList(),
+  );
 });
 
 class _KickoffRemindersCard extends ConsumerWidget {
@@ -485,7 +490,25 @@ class SportsFollowingSection extends ConsumerWidget {
                     const NxSectionHeader('Your recent results', top: 20),
                     for (final (i, e) in f.recent.indexed) SportsEventRow(event: e, first: i == 0),
                   ],
-                  if (f.upcoming.isEmpty && f.recent.isEmpty)
+                  if (f.news.isNotEmpty) ...[
+                    const NxSectionHeader('Latest news', top: 20),
+                    for (final n in f.news)
+                      Container(
+                        padding: const EdgeInsets.symmetric(vertical: 11),
+                        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(n.text('headline'), style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink)),
+                            if (n.str('description') != null) ...[
+                              const SizedBox(height: 3),
+                              Text(n.text('description'), maxLines: 2, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 12, color: c.ink3)),
+                            ],
+                          ],
+                        ),
+                      ),
+                  ],
+                  if (f.upcoming.isEmpty && f.recent.isEmpty && f.news.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 20),
                       child: Text('No upcoming fixtures or recent results for your followed teams yet.', style: NxText.sans(size: 13, color: c.ink3)),

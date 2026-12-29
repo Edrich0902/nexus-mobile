@@ -83,6 +83,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     final upcoming = data.list('upcoming');
     final results = data.list('results');
     final roster = data.list('roster');
+    final news = data.list('news');
     final accent = _clubAccent(profile.text('name'), c.acc);
 
     final tabs = <String, String>{
@@ -90,6 +91,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
       'fixtures': 'Fixtures',
       'results': 'Results',
       if (roster.isNotEmpty) 'roster': 'Squad',
+      if (news.isNotEmpty) 'news': 'News',
       'about': 'About',
     };
     final activeTab = tabs.containsKey(_tab)
@@ -294,35 +296,31 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                     ? _buildMatches(context, activeTab == 'fixtures' ? upcoming : results, activeTab == 'results', accent, c)
                     : activeTab == 'roster'
                         ? _buildRoster(context, roster, accent, c)
-                        : Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Padding(
+                        : activeTab == 'news'
+                            ? Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (final n in news)
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(vertical: 12),
+                                      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(n.text('headline'), style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink)),
+                                          if (n.str('description') != null) ...[
+                                            const SizedBox(height: 3),
+                                            Text(n.text('description'), maxLines: 2, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 12, color: c.ink3)),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                ],
+                              )
+                            : Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 child: Text(profile.str('description') ?? 'No biography available yet.', style: NxText.sans(size: 13.5, color: c.ink2)),
                               ),
-                              if (data.list('news').isNotEmpty) ...[
-                                const SizedBox(height: 10),
-                                Text('LATEST NEWS', style: NxText.mono(size: 10.5, weight: FontWeight.w800, color: accent)),
-                                const SizedBox(height: 6),
-                                for (final n in data.list('news'))
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(vertical: 10),
-                                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(n.text('headline'), style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink)),
-                                        if (n.str('description') != null) ...[
-                                          const SizedBox(height: 2),
-                                          Text(n.text('description'), maxLines: 2, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 12, color: c.ink3)),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ],
-                          ),
           ),
         ),
       ],
