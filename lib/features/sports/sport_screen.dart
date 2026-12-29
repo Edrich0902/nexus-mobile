@@ -381,7 +381,18 @@ class _SportScreenState extends ConsumerState<SportScreen> {
         for (final entry in byLeague.entries) ...[
           Padding(
             padding: const EdgeInsets.only(top: 12, bottom: 4),
-            child: Text(entry.key.toUpperCase(), style: NxText.mono(size: 10, weight: FontWeight.w800, color: c.acc)),
+            child: Row(
+              children: [
+                TeamBadge(
+                  url: leagues.where((l) => l.text('name') == entry.key).firstOrNull?.str('badge_url') ??
+                      entry.value.firstOrNull?.str('league_badge_url'),
+                  label: entry.key,
+                  size: 16,
+                ),
+                const SizedBox(width: 7),
+                Text(entry.key.toUpperCase(), style: NxText.mono(size: 10, weight: FontWeight.w800, color: c.acc)),
+              ],
+            ),
           ),
           for (final (i, e) in entry.value.indexed) SportsEventRow(event: e, first: i == 0),
         ],
