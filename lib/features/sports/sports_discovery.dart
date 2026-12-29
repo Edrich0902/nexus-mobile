@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexus_mobile/core/api/api_client.dart';
 import 'package:nexus_mobile/core/api/json.dart';
+import 'package:nexus_mobile/core/native/open_external.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
 import 'package:nexus_mobile/features/home/home_widgets.dart';
 import 'package:nexus_mobile/features/sports/sport_widgets.dart';
@@ -560,21 +561,7 @@ class SportsFollowingSection extends ConsumerWidget {
                   ],
                   if (f.news.isNotEmpty) ...[
                     const NxSectionHeader('Latest news', top: 20),
-                    for (final n in f.news)
-                      Container(
-                        padding: const EdgeInsets.symmetric(vertical: 11),
-                        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(n.text('headline'), style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink)),
-                            if (n.str('description') != null) ...[
-                              const SizedBox(height: 3),
-                              Text(n.text('description'), maxLines: 2, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 12, color: c.ink3)),
-                            ],
-                          ],
-                        ),
-                      ),
+                    for (final n in f.news) SportsNewsRow(article: n),
                   ],
                   if (f.upcoming.isEmpty && f.recent.isEmpty && f.news.isEmpty)
                     Padding(
@@ -587,6 +574,75 @@ class SportsFollowingSection extends ConsumerWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Shared editorial news row with optional thumbnail (shown only when available).
+class SportsNewsRow extends StatelessWidget {
+  const SportsNewsRow({required this.article, super.key});
+
+  final Json article;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.nx;
+    final img = article.str('image_url');
+    final hasImg = img != null && img.isNotEmpty;
+    final url = article.str('url');
+    final desc = article.str('description');
+    final source = article.str('source') ?? 'ESPN';
+
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: (url != null && url.isNotEmpty) ? () => openExternal(url) : null,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    source.toUpperCase(),
+                    style: NxText.mono(size: 9.5, weight: FontWeight.w700, color: c.acc),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    article.text('headline'),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: NxText.sans(size: 14, weight: FontWeight.w600, color: c.ink, height: 1.25),
+                  ),
+                  if (desc != null && desc.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      desc,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: NxText.sans(size: 12, color: c.ink3, height: 1.35),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (hasImg) ...[
+              const SizedBox(width: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(
+                  width: 92,
+                  height: 70,
+                  child: NxImage(url: img, fit: BoxFit.cover),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

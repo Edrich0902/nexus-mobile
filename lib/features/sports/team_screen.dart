@@ -7,6 +7,7 @@ import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
 import 'package:nexus_mobile/features/sports/sports.dart';
 import 'package:nexus_mobile/features/sports/sports_backdrop.dart';
+import 'package:nexus_mobile/features/sports/sports_discovery.dart';
 
 final teamDetailProvider = FutureProvider.autoDispose.family<Json, (String, String?)>(
   (ref, arg) async {
@@ -300,21 +301,7 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                             ? Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  for (final n in news)
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(vertical: 12),
-                                      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(n.text('headline'), style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink)),
-                                          if (n.str('description') != null) ...[
-                                            const SizedBox(height: 3),
-                                            Text(n.text('description'), maxLines: 2, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 12, color: c.ink3)),
-                                          ],
-                                        ],
-                                      ),
-                                    ),
+                                  for (final n in news) SportsNewsRow(article: n),
                                 ],
                               )
                             : Padding(
