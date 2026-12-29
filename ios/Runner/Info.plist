@@ -59,6 +59,8 @@
 	<string>Unlock Nexus with Face ID.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose a photo to log a bottle, set a cover or add to your media vault.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save edited photos from Nexus to your Photos library.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

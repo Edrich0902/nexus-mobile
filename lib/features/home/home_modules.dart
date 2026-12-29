@@ -14,6 +14,7 @@ final sportsHomeProvider = softJsonProvider('/sports/home');
 final githubStatusProvider = softJsonProvider('/github/status');
 final githubPulseProvider = softJsonProvider('/github/pulse');
 final spotifyTasteProvider = softJsonProvider('/spotify/taste');
+final photosHomeStatsProvider = softJsonProvider('/photos/stats');
 
 class HomeField {
   const new({
@@ -256,6 +257,7 @@ HomeModules _homeModules(Ref ref, {required bool cycling}) {
       pick('food-drink', _pairingSlides(counts, dash.list('recent_pairings'), dash.list('suggestions'))),
     ),
     field('sports', SectionKey.sports, pick('sports', _sportsSlides(fixtures))),
+    field('photography', SectionKey.media, pick('photography', _photographySlides(ref.watch(photosHomeStatsProvider).value?.obj('data')))),
   ];
 
   final clauses = <List<(String, bool)>>[
@@ -402,6 +404,41 @@ List<_Slide> _listeningSlides(bool connected, Json tastePayload, Json? taste) {
         to: '/spotify',
       ),
     ];
+  }
+  return slides;
+}
+
+List<_Slide> _photographySlides(Json? stats) {
+  final total = stats?.integer('total') ?? 0;
+  final avg = stats?.number('avg_score');
+  final spotlight = stats?.list('spotlight') ?? const <Json>[];
+  final slides = <_Slide>[
+    _Slide(
+      id: 'count',
+      label: 'Photography',
+      value: _n(total),
+      sub: avg != null ? 'avg $avg/10' : (total == 1 ? 'photo' : 'photos'),
+      to: '/photography',
+    ),
+  ];
+  for (final (i, p) in spotlight.take(4).indexed) {
+    final exif = [
+      p.str('focal_length'),
+      p.str('aperture'),
+      if (p.integer('iso') case final iso?) 'ISO $iso',
+    ].whereType<String>().join(' · ');
+    final score = p.obj('ai_feedback')?.integer('score');
+    slides.add(
+      _Slide(
+        id: 'photo-$i',
+        label: p.flag('is_featured') ? 'Featured photo' : 'Recent photo',
+        value: _clip(p.str('title') ?? 'Untitled', 28),
+        sub: exif.isNotEmpty ? exif : (score != null ? '$score/10' : null),
+        valueSize: 24,
+        imageUrl: p.str('thumb_url') ?? p.str('url'),
+        to: '/photography/${p.integer('id')}',
+      ),
+    );
   }
   return slides;
 }

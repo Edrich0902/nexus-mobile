@@ -35,6 +35,9 @@ import 'package:nexus_mobile/features/listening/spotify_playlist.dart';
 import 'package:nexus_mobile/features/listening/spotify_search_screen.dart';
 import 'package:nexus_mobile/features/listening/spotify_stats_screen.dart';
 import 'package:nexus_mobile/features/media/media_vault_screen.dart';
+import 'package:nexus_mobile/features/photography/photo_detail_screen.dart';
+import 'package:nexus_mobile/features/photography/photo_progress_screen.dart';
+import 'package:nexus_mobile/features/photography/photography_screen.dart';
 import 'package:nexus_mobile/features/profile/profile_screen.dart';
 import 'package:nexus_mobile/features/profile/sessions_screen.dart';
 import 'package:nexus_mobile/features/sports/event_detail_screen.dart';
@@ -52,6 +55,20 @@ final appRoutes = <RouteBase>[
   fadeRoute('/home', (_) => const HomeScreen()),
   fadeRoute('/digest', (_) => const DigestScreen()),
   fadeRoute('/goals', (_) => const GoalsScreen()),
+  fadeRoute(
+    '/photography',
+    (_) => const PhotographyScreen(),
+    routes: [
+      GoRoute(
+        path: 'progress',
+        builder: (_, _) => const PhotoProgressScreen(),
+      ),
+      GoRoute(
+        path: ':photoId',
+        builder: (_, s) => PhotoDetailScreen(photoId: _id(s, 'photoId')),
+      ),
+    ],
+  ),
   fadeRoute(
     '/spotify',
     (_) => const ListeningScreen(),
