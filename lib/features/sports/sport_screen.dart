@@ -133,7 +133,15 @@ class _SportScreenState extends ConsumerState<SportScreen> {
                       const SizedBox(width: 8),
                       GestureDetector(
                         onTap: () async {
-                          final next = await showSportsFilterSheet(context, current: _filters, leagueNames: leagueNames);
+                          final leagueBadges = <String, String?>{
+                            for (final l in o.list('leagues')) l.text('name'): l.str('badge_url'),
+                          };
+                          final next = await showSportsFilterSheet(
+                            context,
+                            current: _filters,
+                            leagueNames: leagueNames,
+                            leagueBadges: leagueBadges,
+                          );
                           if (next != null && mounted) setState(() => _filters = next);
                         },
                         child: Container(

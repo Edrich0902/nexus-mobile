@@ -677,6 +677,7 @@ Future<SportsFilterState?> showSportsFilterSheet(
   BuildContext context, {
   required SportsFilterState current,
   required List<String> leagueNames,
+  Map<String, String?> leagueBadges = const {},
 }) {
   return showModalBottomSheet<SportsFilterState>(
     context: context,
@@ -686,15 +687,24 @@ Future<SportsFilterState?> showSportsFilterSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (ctx) => _FilterSheetBody(initial: current, leagueNames: leagueNames),
+    builder: (ctx) => _FilterSheetBody(
+      initial: current,
+      leagueNames: leagueNames,
+      leagueBadges: leagueBadges,
+    ),
   );
 }
 
 class _FilterSheetBody extends StatefulWidget {
-  const _FilterSheetBody({required this.initial, required this.leagueNames});
+  const _FilterSheetBody({
+    required this.initial,
+    required this.leagueNames,
+    this.leagueBadges = const {},
+  });
 
   final SportsFilterState initial;
   final List<String> leagueNames;
+  final Map<String, String?> leagueBadges;
 
   @override
   State<_FilterSheetBody> createState() => _FilterSheetBodyState();
@@ -707,18 +717,27 @@ class _FilterSheetBodyState extends State<_FilterSheetBody> {
   Widget build(BuildContext context) {
     final c = context.nx;
 
-    Widget chip(String label, bool active, VoidCallback onTap) => GestureDetector(
+    Widget chip(String label, bool active, VoidCallback onTap, {String? badgeUrl}) => GestureDetector(
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            padding: EdgeInsets.fromLTRB(badgeUrl != null ? 7 : 12, badgeUrl != null ? 5 : 7, 12, badgeUrl != null ? 5 : 7),
             decoration: BoxDecoration(
               color: active ? c.acc.withValues(alpha: 0.16) : c.tint,
               borderRadius: BorderRadius.circular(NxRadius.pill),
               border: Border.all(color: active ? c.acc : c.line),
             ),
-            child: Text(
-              label,
-              style: NxText.sans(size: 12.5, weight: FontWeight.w600, color: active ? c.acc : c.ink2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (badgeUrl != null) ...[
+                  TeamBadge(url: badgeUrl, label: label, size: 16),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  label,
+                  style: NxText.sans(size: 12.5, weight: FontWeight.w600, color: active ? c.acc : c.ink2),
+                ),
+              ],
             ),
           ),
         );
@@ -781,7 +800,12 @@ class _FilterSheetBodyState extends State<_FilterSheetBody> {
                 children: [
                   chip('All', _state.league.isEmpty, () => setState(() => _state = _state.copyWith(league: ''))),
                   for (final name in widget.leagueNames)
-                    chip(name, _state.league == name, () => setState(() => _state = _state.copyWith(league: name))),
+                    chip(
+                      name,
+                      _state.league == name,
+                      () => setState(() => _state = _state.copyWith(league: name)),
+                      badgeUrl: widget.leagueBadges[name],
+                    ),
                 ],
               ),
             ],
