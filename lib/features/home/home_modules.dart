@@ -147,6 +147,7 @@ String _sportLabel(String? slug) => switch (slug) {
   'golf' => 'Golf',
   'darts' => 'Darts',
   'field-hockey' => 'Field Hockey',
+  'cricket' => 'Cricket',
   null || '' => 'Sports',
   _ => slug,
 };
