@@ -118,10 +118,7 @@ class _SportScreenState extends ConsumerState<SportScreen> {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (!_showFollowing) _stage(context, o),
-                if (!_showFollowing && !empty) _summaryStrip(o, c),
-                const SizedBox(height: 16),
-                // Unified Global Search + compact Filter Sheet trigger
+                // Unified Global Search + compact Filter Sheet trigger (pinned at top — never jumps!)
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -162,19 +159,27 @@ class _SportScreenState extends ConsumerState<SportScreen> {
                     ],
                   ],
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 nav,
+                const SizedBox(height: 14),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
                   switchInCurve: Curves.easeOutCubic,
                   switchOutCurve: Curves.easeInCubic,
+                  layoutBuilder: (currentChild, previousChildren) => Stack(
+                    alignment: Alignment.topCenter,
+                    children: [
+                      ...previousChildren,
+                      ?currentChild,
+                    ],
+                  ),
                   child: _showFollowing
                       ? const KeyedSubtree(key: ValueKey('following'), child: SportsFollowingSection())
                       : KeyedSubtree(
                           key: ValueKey(widget.sport),
                           child: empty
                               ? Padding(
-                                  padding: const EdgeInsets.only(top: 22),
+                                  padding: const EdgeInsets.only(top: 12),
                                   child: NxEmptyState(
                                     icon: LucideIcons.trophy,
                                     title: 'No ${_label.toLowerCase()} yet',
@@ -185,7 +190,11 @@ class _SportScreenState extends ConsumerState<SportScreen> {
                                 )
                               : Column(
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: _blocks(context, o),
+                                  children: [
+                                    _stage(context, o),
+                                    _summaryStrip(o, c),
+                                    ..._blocks(context, o),
+                                  ],
                                 ),
                         ),
                 ),
