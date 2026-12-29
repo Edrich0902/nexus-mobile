@@ -315,15 +315,36 @@ class SportsTable extends StatelessWidget {
             Builder(
               builder: (context) {
                 final sport = (block.str('sport_slug') ?? '').toLowerCase();
+                final league = (block.str('league') ?? '').toLowerCase();
                 final note = r.note.toLowerCase();
-                final isRelegation = note.contains('relegation');
-                final isQual = note.contains('champions') ||
-                    note.contains('europa') ||
-                    note.contains('conference') ||
-                    note.contains('promotion') ||
-                    note.contains('playoff');
-                final showTop4 = (sport == 'football' || sport == 'soccer') && i < 4;
-                final railColor = isRelegation ? NexusColors.bad : ((isQual || showTop4) ? c.acc : null);
+                final rank = r.rank;
+                final total = rows.length;
+                final isTopFlight = RegExp('premier league|la liga|bundesliga|serie a|ligue 1').hasMatch(league);
+
+                Color? railColor;
+                if (note.contains('relegation')) {
+                  railColor = NexusColors.bad;
+                } else if (note.contains('conference')) {
+                  railColor = const Color(0xFF3B82F6);
+                } else if (note.contains('europa')) {
+                  railColor = const Color(0xFFF59E0B);
+                } else if (note.contains('champions') || note.contains('promotion') || note.contains('playoff')) {
+                  railColor = c.acc;
+                } else if ((sport == 'football' || sport == 'soccer' || isTopFlight) && isTopFlight && total >= 16) {
+                  if (rank <= 4) {
+                    railColor = c.acc;
+                  } else if (rank == 5) {
+                    railColor = const Color(0xFFF59E0B);
+                  } else if (rank == 6) {
+                    railColor = const Color(0xFF3B82F6);
+                  } else if (rank >= total - 2) {
+                    railColor = NexusColors.bad;
+                  }
+                } else if ((sport == 'football' || sport == 'soccer') && rank <= 4) {
+                  railColor = c.acc;
+                } else if ((sport == 'football' || sport == 'soccer') && rank == 5) {
+                  railColor = const Color(0xFFF59E0B);
+                }
 
                 return GestureDetector(
                   onTap: () {
@@ -352,8 +373,8 @@ class SportsTable extends StatelessWidget {
                             child: Text(
                               '${r.rank}',
                               style: NxText.mono(
-                                color: (isQual || showTop4) ? c.ink : c.ink3,
-                                weight: (isQual || showTop4) ? FontWeight.w700 : FontWeight.w400,
+                                color: railColor != null ? c.ink : c.ink3,
+                                weight: railColor != null ? FontWeight.w700 : FontWeight.w400,
                               ),
                             ),
                           ),
