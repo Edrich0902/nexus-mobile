@@ -480,7 +480,7 @@ class _SportScreenState extends ConsumerState<SportScreen> {
             final safeIdx = _selectedTableIdx.clamp(0, tables.length - 1);
             final active = tables[safeIdx];
             final topRows = active.list('rows').take(5).toList();
-            final trimmed = <String, dynamic>{...active, 'rows': topRows};
+            final trimmed = <String, dynamic>{...active, 'sport_slug': widget.sport, 'rows': topRows};
             final lid = active.integer('league_id');
             String? badgeFor(Json b) {
               final direct = b.str('league_badge_url');
