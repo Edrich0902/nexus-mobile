@@ -7,6 +7,7 @@ import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
 import 'package:nexus_mobile/features/sports/sports.dart';
 import 'package:nexus_mobile/features/sports/sports_backdrop.dart';
+import 'package:nexus_mobile/features/sports/sports_discovery.dart';
 
 final leagueDetailProvider = FutureProvider.autoDispose.family<Json, int>(
   (ref, id) async => asJson(await ref.watch(apiClientProvider).get('/sports/leagues/$id')).obj('data') ?? const <String, dynamic>{},
@@ -207,6 +208,15 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
     final isLive = r.flag('is_live');
     final note = (r.str('description') ?? r.str('note') ?? '').toLowerCase();
     final isFootball = (sportSlug ?? '').toLowerCase() == 'football' || (sportSlug ?? '').toLowerCase() == 'soccer';
+    final favs = ref.watch(sportsFavoritesProvider).value ?? const <Json>[];
+    final teamKey = team.trim().toLowerCase();
+    final sportKey = (sportSlug ?? '').trim().toLowerCase();
+    final isFollowed = favs.any(
+      (f) =>
+          f.text('kind') == 'team' &&
+          f.text('name').trim().toLowerCase() == teamKey &&
+          (sportKey.isEmpty || f.text('sport_slug').trim().toLowerCase() == sportKey),
+    );
 
     Color? railColor;
     if (note.contains('relegation')) {
@@ -275,7 +285,17 @@ class _LeagueScreenState extends ConsumerState<LeagueScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(team, maxLines: 1, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink)),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(team, maxLines: 1, overflow: TextOverflow.ellipsis, style: NxText.sans(size: 13.5, weight: FontWeight.w600, color: c.ink)),
+                      ),
+                      if (isFollowed) ...[
+                        const SizedBox(width: 4),
+                        Text('★', style: TextStyle(fontSize: 11, color: c.acc, height: 1)),
+                      ],
+                    ],
+                  ),
                   if (isLive)
                     Text('● ${r.str('live_score') ?? r.str('live_clock') ?? 'LIVE'}', style: NxText.mono(size: 9.5, weight: FontWeight.w700, color: c.acc)),
                 ],
