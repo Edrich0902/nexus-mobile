@@ -53,12 +53,21 @@ class SessionsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return const ProfileScreen(initialTab: 'sessions');
+  }
+}
+
+/// Inline sessions list rendered inside ProfileScreen's tab switcher.
+class SessionsContent extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(sessionsProvider);
     final others = sessions.value?.where((s) => !s.flag('is_current')).length ?? 0;
 
-    return ProfileFrame(
-      tab: 'sessions',
-      onRefresh: () => ref.refresh(sessionsProvider.future),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         NxSectionHeader('Signed-in devices · ${sessions.value?.length ?? 0}', top: 0),
         NxAsync(

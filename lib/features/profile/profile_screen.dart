@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,13 +9,21 @@ import 'package:nexus_mobile/core/auth/auth.dart';
 import 'package:nexus_mobile/core/media/cloudinary.dart';
 import 'package:nexus_mobile/core/media/pick_image.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
+import 'package:nexus_mobile/features/profile/sessions_screen.dart';
 
-/// Shared profile header + Details / Sessions pills (web ProfileLayoutView).
+/// Shared profile header + inline Details / Sessions tab swap (no route jump).
 class ProfileFrame extends ConsumerWidget {
-  const new({required this.tab, required this.children, this.onRefresh, super.key});
+  const new({
+    required this.tab,
+    required this.children,
+    this.onTabChanged,
+    this.onRefresh,
+    super.key,
+  });
 
   final String tab;
   final List<Widget> children;
+  final ValueChanged<String>? onTabChanged;
   final Future<void> Function()? onRefresh;
 
   @override
@@ -71,23 +78,42 @@ class ProfileFrame extends ConsumerWidget {
         NxPillNav<String>(
           items: const [('details', 'Details'), ('sessions', 'Sessions')],
           value: tab,
-          onChanged: (v) => context.go(v == 'details' ? '/profile' : '/profile/sessions'),
+          onChanged: onTabChanged ?? (_) {},
         ),
         const SizedBox(height: 20),
-        ...children,
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, anim) => FadeTransition(
+            opacity: anim,
+            child: SlideTransition(
+              position: Tween<Offset>(begin: const Offset(0, 0.03), end: Offset.zero).animate(anim),
+              child: child,
+            ),
+          ),
+          child: Column(
+            key: ValueKey(tab),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
+          ),
+        ),
       ],
     );
   }
 }
 
 class ProfileScreen extends ConsumerStatefulWidget {
-  const new({super.key});
+  const new({this.initialTab = 'details', super.key});
+
+  final String initialTab;
 
   @override
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  late String _tab = widget.initialTab;
   late final _name = TextEditingController(text: ref.read(currentUserProvider)?.name ?? '');
   bool _saving = false;
   String? _error;
@@ -118,15 +144,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.nx;
     final user = ref.watch(currentUserProvider);
+    final isSessions = _tab == 'sessions';
+
     return ProfileFrame(
-      tab: 'details',
-      onRefresh: () => ref.read(authProvider.notifier).reloadUser(),
-      children: [
-        NxPanel(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+      tab: _tab,
+      onTabChanged: (v) => setState(() => _tab = v),
+      onRefresh: () => isSessions
+          ? ref.refresh(sessionsProvider.future)
+          : ref.read(authProvider.notifier).reloadUser(),
+      children: isSessions
+          ? const [SessionsContent()]
+          : [
               NxTextField(
                 label: 'Name',
                 controller: _name,
@@ -134,20 +164,55 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _save(),
               ),
-              const SizedBox(height: 14),
-              NxFacts([
-                ('Email', user?.email),
-                ('Member since', user?.createdAt == null ? null : DateFormat('d MMM y').format(user!.createdAt!)),
-              ], columns: 2),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
+              // Clean open hairline rows (zero card-in-card, no wrapping email!)
+              _MetaRow(icon: LucideIcons.mail, label: 'Email', value: user?.email ?? '—', c: c),
+              _MetaRow(
+                icon: LucideIcons.calendar,
+                label: 'Member since',
+                value: user?.createdAt == null ? '—' : DateFormat('d MMM y').format(user!.createdAt!),
+                c: c,
+              ),
+              const SizedBox(height: 20),
               Align(
                 alignment: Alignment.centerRight,
-                child: NxButton('Save', onPressed: _save, loading: _saving),
+                child: NxButton('Save', loading: _saving, onPressed: _save),
               ),
             ],
+    );
+  }
+}
+
+class _MetaRow extends StatelessWidget {
+  const new({required this.icon, required this.label, required this.value, required this.c});
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final NexusColors c;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: c.line))),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: c.ink3),
+          const SizedBox(width: 10),
+          Text(label, style: NxText.sans(size: 13, color: c.ink3)),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: NxText.sans(size: 14, weight: FontWeight.w600, color: c.ink),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

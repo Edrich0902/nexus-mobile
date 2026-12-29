@@ -172,7 +172,7 @@ final appRoutes = <RouteBase>[
       fadeRoute('matchday', (_) => const MatchdayScreen()),
       fadeRoute('events/:id', (s) => EventDetailScreen(eventId: _id(s, 'id'))),
       fadeRoute('leagues/:id', (s) => LeagueScreen(leagueId: _id(s, 'id'))),
-      fadeRoute('teams/:slug', (s) => TeamScreen(slug: s.pathParameters['slug'] ?? '')),
+      fadeRoute('teams/:slug', (s) => TeamScreen(slug: s.pathParameters['slug'] ?? '', sport: s.uri.queryParameters['sport'])),
       fadeRoute(':sport', (s) => SportScreen(sport: s.pathParameters['sport'] ?? 'football')),
     ],
   ),

@@ -11,6 +11,7 @@ import 'package:nexus_mobile/design/widgets/widgets.dart';
 import 'package:nexus_mobile/features/collections/collection_fields.dart';
 import 'package:nexus_mobile/features/sports/sport_widgets.dart';
 import 'package:nexus_mobile/features/sports/sports.dart';
+import 'package:nexus_mobile/features/sports/sports_discovery.dart';
 
 /// Web SportView: the next fixture (or latest result) as the headline, then
 /// fixtures, results, majors, league tables and followed competitions.
@@ -25,11 +26,10 @@ class SportScreen extends ConsumerStatefulWidget {
 
 class _SportScreenState extends ConsumerState<SportScreen> {
   bool _syncing = false;
+  bool _showFollowing = false;
   Timer? _liveTimer;
   Json? _liveOverview;
-  String _teamQuery = '';
-  String _selectedLeague = '';
-  final _searchCtrl = TextEditingController();
+  SportsFilterState _filters = const SportsFilterState();
 
   String get _label => sportLabels[widget.sport] ?? widget.sport;
 
@@ -40,16 +40,14 @@ class _SportScreenState extends ConsumerState<SportScreen> {
       _liveOverview = null;
       _liveTimer?.cancel();
       _liveTimer = null;
-      _teamQuery = '';
-      _selectedLeague = '';
-      _searchCtrl.clear();
+      _showFollowing = false;
+      _filters = const SportsFilterState();
     }
   }
 
   @override
   void dispose() {
     _liveTimer?.cancel();
-    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -81,17 +79,31 @@ class _SportScreenState extends ConsumerState<SportScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.nx;
     final async = ref.watch(sportOverviewProvider(widget.sport));
+    final navItems = <(String, String)>[
+      ('following', 'Following'),
+      for (final MapEntry(:key, :value) in sportLabels.entries) (key, value),
+    ];
     final nav = NxPillNav<String>(
-      items: [for (final MapEntry(:key, :value) in sportLabels.entries) (key, value)],
-      value: widget.sport,
-      onChanged: (s) => context.go('/sports/$s'),
+      items: navItems,
+      value: _showFollowing ? 'following' : widget.sport,
+      onChanged: (s) {
+        if (s == 'following') {
+          setState(() => _showFollowing = true);
+        } else {
+          setState(() => _showFollowing = false);
+          if (s != widget.sport) context.go('/sports/$s');
+        }
+      },
     );
 
     return NxPage(
       onRefresh: () async {
         _liveOverview = null;
         ref.invalidate(sportOverviewProvider(widget.sport));
+        ref.invalidate(sportsFavoritesProvider);
+        ref.invalidate(sportsFollowingFeedProvider);
         await ref.read(sportOverviewProvider(widget.sport).future);
       },
       children: [
@@ -103,26 +115,82 @@ class _SportScreenState extends ConsumerState<SportScreen> {
             final hasLive = [...o.list('upcoming'), ...o.list('recent')].any((e) => e.flag('is_live'));
             _syncLiveTimer(hasLive);
             final empty = o.list('leagues').isEmpty && o.list('upcoming').isEmpty && o.list('recent').isEmpty;
+            final leagueNames = [for (final l in o.list('leagues')) l.text('name')];
+
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                _stage(context, o),
-                if (!empty) CollectionFields(section: SectionKey.sports, fields: _fields(o)),
-                const SizedBox(height: 22),
+                if (!_showFollowing) _stage(context, o),
+                if (!_showFollowing && !empty) CollectionFields(section: SectionKey.sports, fields: _fields(o)),
+                const SizedBox(height: 18),
+                // Unified Global Search + compact Filter Sheet trigger
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Expanded(child: SportsGlobalSearchBar()),
+                    if (!_showFollowing) ...[
+                      const SizedBox(width: 8),
+                      GestureDetector(
+                        onTap: () async {
+                          final next = await showSportsFilterSheet(context, current: _filters, leagueNames: leagueNames);
+                          if (next != null && mounted) setState(() => _filters = next);
+                        },
+                        child: Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: _filters.activeCount > 0 ? c.acc.withValues(alpha: 0.16) : c.surface,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: _filters.activeCount > 0 ? c.acc : c.line),
+                          ),
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Icon(LucideIcons.slidersHorizontal, size: 17, color: _filters.activeCount > 0 ? c.acc : c.ink2),
+                              if (_filters.activeCount > 0)
+                                Positioned(
+                                  top: 8,
+                                  right: 8,
+                                  child: Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: BoxDecoration(color: c.acc, shape: BoxShape.circle),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 14),
                 nav,
-                if (empty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 22),
-                    child: NxEmptyState(
-                      icon: LucideIcons.trophy,
-                      title: 'No ${_label.toLowerCase()} yet',
-                      body: 'Run a sync to pull competitions, fixtures and results from TheSportsDB.',
-                      actionLabel: 'Sync now',
-                      onAction: _syncing ? null : _sync,
-                    ),
-                  )
-                else
-                  ..._blocks(context, o),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  child: _showFollowing
+                      ? const KeyedSubtree(key: ValueKey('following'), child: SportsFollowingSection())
+                      : KeyedSubtree(
+                          key: ValueKey(widget.sport),
+                          child: empty
+                              ? Padding(
+                                  padding: const EdgeInsets.only(top: 22),
+                                  child: NxEmptyState(
+                                    icon: LucideIcons.trophy,
+                                    title: 'No ${_label.toLowerCase()} yet',
+                                    body: 'Run a sync to pull competitions, fixtures and results from TheSportsDB.',
+                                    actionLabel: 'Sync now',
+                                    onAction: _syncing ? null : _sync,
+                                  ),
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: _blocks(context, o),
+                                ),
+                        ),
+                ),
               ],
             );
           },
@@ -238,13 +306,30 @@ class _SportScreenState extends ConsumerState<SportScreen> {
 
   List<Widget> _blocks(BuildContext context, Json o) {
     final c = context.nx;
+    final favs = ref.watch(sportsFavoritesProvider).value ?? const <Json>[];
+    final favNames = {
+      for (final f in favs) f.text('name').toLowerCase(),
+    };
+    final now = DateTime.now();
+
     bool matches(Json e) {
-      if (_selectedLeague.isNotEmpty && e.str('league_name') != _selectedLeague) return false;
-      final q = _teamQuery.trim().toLowerCase();
-      if (q.isEmpty) return true;
-      return (e.str('home_team') ?? '').toLowerCase().contains(q) ||
-          (e.str('away_team') ?? '').toLowerCase().contains(q) ||
-          e.text('name').toLowerCase().contains(q);
+      if (_filters.league.isNotEmpty && e.str('league_name') != _filters.league) return false;
+      if (_filters.favoritesOnly) {
+        final ok = favNames.contains((e.str('league_name') ?? '').toLowerCase()) ||
+            favNames.contains((e.str('home_team') ?? '').toLowerCase()) ||
+            favNames.contains((e.str('away_team') ?? '').toLowerCase());
+        if (!ok) return false;
+      }
+      if (_filters.window != 'all') {
+        final dt = DateTime.tryParse(e.str('starts_at') ?? '');
+        if (dt != null) {
+          final days = dt.difference(now).inDays.abs();
+          if (_filters.window == 'today' && days > 1) return false;
+          if (_filters.window == 'week' && days > 7) return false;
+          if (_filters.window == 'month' && days > 30) return false;
+        }
+      }
+      return true;
     }
 
     final allUpcoming = o.list('upcoming');
@@ -254,15 +339,35 @@ class _SportScreenState extends ConsumerState<SportScreen> {
       for (final e in [...allUpcoming, ...allRecent])
         if (e.flag('is_live') && seenLive.add(e['id']) && matches(e)) e,
     ];
-    final upcoming = allUpcoming.where((e) => !e.flag('is_live') && matches(e)).toList();
-    final recent = allRecent.where((e) => !e.flag('is_live') && matches(e)).toList();
+    final upcoming = _filters.status == 'results'
+        ? <Json>[]
+        : allUpcoming.where((e) => !e.flag('is_live') && matches(e)).toList();
+    final recent = _filters.status == 'upcoming'
+        ? <Json>[]
+        : allRecent.where((e) => !e.flag('is_live') && matches(e)).toList();
     final majors = o.list('majors').where(matches).toList();
     final tables = o.list('standings').where((b) => b.list('rows').isNotEmpty).toList();
     final leagues = o.list('leagues');
 
-    List<Widget> rows(List<Json> events) => [
-      for (final (i, e) in events.indexed) SportsEventRow(event: e, first: i == 0),
-    ];
+    List<Widget> rows(List<Json> events) {
+      if (!_filters.groupByLeague) {
+        return [for (final (i, e) in events.indexed) SportsEventRow(event: e, first: i == 0)];
+      }
+      final byLeague = <String, List<Json>>{};
+      for (final e in events) {
+        final k = e.str('league_name') ?? _label;
+        byLeague.putIfAbsent(k, () => []).add(e);
+      }
+      return [
+        for (final entry in byLeague.entries) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 12, bottom: 4),
+            child: Text(entry.key.toUpperCase(), style: NxText.mono(size: 10, weight: FontWeight.w800, color: c.acc)),
+          ),
+          for (final (i, e) in entry.value.indexed) SportsEventRow(event: e, first: i == 0),
+        ],
+      ];
+    }
 
     return [
       const SizedBox(height: 16),
@@ -312,60 +417,9 @@ class _SportScreenState extends ConsumerState<SportScreen> {
           ),
         ),
       ),
-      const SizedBox(height: 14),
-      TextField(
-        controller: _searchCtrl,
-        onChanged: (v) => setState(() => _teamQuery = v),
-        style: NxText.sans(size: 14, color: c.ink),
-        decoration: InputDecoration(
-          hintText: 'Search team…',
-          hintStyle: NxText.sans(size: 14, color: c.ink3),
-          prefixIcon: Icon(LucideIcons.search, size: 16, color: c.ink3),
-          suffixIcon: _teamQuery.isEmpty
-              ? null
-              : IconButton(
-                  icon: Icon(LucideIcons.x, size: 16, color: c.ink3),
-                  onPressed: () {
-                    _searchCtrl.clear();
-                    setState(() => _teamQuery = '');
-                  },
-                ),
-          filled: true,
-          fillColor: c.tint,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(NxRadius.pill),
-            borderSide: BorderSide(color: c.line),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(NxRadius.pill),
-            borderSide: BorderSide(color: c.line),
-          ),
-        ),
-      ),
-      if (leagues.isNotEmpty) ...[
-        const SizedBox(height: 10),
-        NxChipRow(
-          children: [
-            NxChip(
-              'All',
-              selected: _selectedLeague.isEmpty,
-              onTap: () => setState(() => _selectedLeague = ''),
-            ),
-            for (final lg in leagues)
-              NxChip(
-                lg.text('name'),
-                selected: _selectedLeague == lg.text('name'),
-                onTap: () => setState(
-                  () => _selectedLeague = _selectedLeague == lg.text('name') ? '' : lg.text('name'),
-                ),
-              ),
-          ],
-        ),
-      ],
       if (live.isNotEmpty) ...[const NxSectionHeader('Live now'), ...rows(live)],
       if (upcoming.isNotEmpty) ...[const NxSectionHeader('Coming up'), ...rows(upcoming)],
-      const NxSectionHeader('Results'),
+      if (_filters.status != 'upcoming') const NxSectionHeader('Results'),
       if (recent.isEmpty) Text('No results cached yet.', style: NxText.muted(context)) else ...rows(recent),
       if (majors.isNotEmpty) ...[const NxSectionHeader('Majors & signature events'), ...rows(majors)],
       if (tables.isNotEmpty) ...[

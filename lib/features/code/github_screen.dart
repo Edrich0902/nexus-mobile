@@ -154,20 +154,31 @@ class _GithubScreenState extends ConsumerState<GithubScreen> {
           lede: lede,
           visual: profile?.str('avatar_url') == null ? null : NxImage(url: profile!.str('avatar_url')),
           actions: [
-            if (open.isNotEmpty) NxButton('Review pull requests', onPressed: () => context.go('/github/pulls')),
-            NxButton(
-              'Sync',
-              icon: LucideIcons.refreshCw,
-              variant: NxButtonVariant.secondary,
-              loading: _syncing,
-              onPressed: _sync,
-            ),
-            if (profile?.str('html_url') case final url?)
-              NxIconButton(LucideIcons.externalLink, tooltip: 'Open on GitHub', onPressed: () => openExternal(url)),
-            NxIconButton(
-              LucideIcons.unplug,
-              tooltip: 'Disconnect GitHub',
-              onPressed: () => disconnectGithub(context, ref),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (open.isNotEmpty) ...[
+                    NxButton('Review PRs', onPressed: () => context.go('/github/pulls')),
+                    const SizedBox(width: 8),
+                  ],
+                  NxButton(
+                    'Sync',
+                    icon: LucideIcons.refreshCw,
+                    variant: NxButtonVariant.secondary,
+                    loading: _syncing,
+                    onPressed: _sync,
+                  ),
+                  if (profile?.str('html_url') case final url?)
+                    NxIconButton(LucideIcons.externalLink, tooltip: 'Open on GitHub', onPressed: () => openExternal(url)),
+                  NxIconButton(
+                    LucideIcons.unplug,
+                    tooltip: 'Disconnect GitHub',
+                    onPressed: () => disconnectGithub(context, ref),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

@@ -313,7 +313,11 @@ class SportsTable extends StatelessWidget {
           ),
           for (final r in rows)
             GestureDetector(
-              onTap: () => context.push('/sports/teams/${Uri.encodeComponent(r.team)}'),
+              onTap: () {
+                final sport = block.str('sport_slug');
+                final q = sport != null && sport.isNotEmpty ? '?sport=${Uri.encodeQueryComponent(sport)}' : '';
+                context.push('/sports/teams/${Uri.encodeComponent(r.team)}$q');
+              },
               child: Tooltip(
                 message: r.note,
               triggerMode: r.note.isEmpty ? TooltipTriggerMode.manual : TooltipTriggerMode.longPress,
