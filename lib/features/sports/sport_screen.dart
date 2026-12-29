@@ -307,7 +307,7 @@ class _SportScreenState extends ConsumerState<SportScreen> {
     final c = context.nx;
     final favs = ref.watch(sportsFavoritesProvider).value ?? const <Json>[];
     final favNames = {
-      for (final f in favs) f.text('entity_name').toLowerCase(),
+      for (final f in favs) f.text('name').toLowerCase(),
     };
     final now = DateTime.now();
 

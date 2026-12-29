@@ -299,8 +299,8 @@ class SportsFollowingSection extends ConsumerWidget {
         child: Text('Could not load favourites.', style: NxText.sans(size: 13, color: c.ink3)),
       ),
       data: (list) {
-        final teams = list.where((f) => f.text('entity_type') == 'team').toList();
-        final leagues = list.where((f) => f.text('entity_type') == 'league').toList();
+        final teams = list.where((f) => f.text('kind') == 'team').toList();
+        final leagues = list.where((f) => f.text('kind') == 'league').toList();
 
         if (teams.isEmpty && leagues.isEmpty) {
           return const Padding(
@@ -326,7 +326,7 @@ class SportsFollowingSection extends ConsumerWidget {
                     GestureDetector(
                       onTap: () {
                         final sport = t.str('sport_slug');
-                        final name = t.text('entity_name');
+                        final name = t.text('name');
                         final q = sport != null && sport.isNotEmpty ? '?sport=${Uri.encodeQueryComponent(sport)}' : '';
                         context.push('/sports/teams/${Uri.encodeComponent(name)}$q');
                       },
@@ -340,9 +340,12 @@ class SportsFollowingSection extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(LucideIcons.star, size: 13, color: c.acc),
+                            if (t.str('badge_url') != null)
+                              SizedBox(width: 18, height: 18, child: NxImage(url: sizedImage(t.str('badge_url'), ImageSize.tiny), fit: BoxFit.contain))
+                            else
+                              Icon(LucideIcons.star, size: 13, color: c.acc),
                             const SizedBox(width: 7),
-                            Text(t.text('entity_name'), style: NxText.sans(size: 13, weight: FontWeight.w600, color: c.ink)),
+                            Text(t.text('name'), style: NxText.sans(size: 13, weight: FontWeight.w600, color: c.ink)),
                           ],
                         ),
                       ),
@@ -372,9 +375,12 @@ class SportsFollowingSection extends ConsumerWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(LucideIcons.trophy, size: 13, color: c.acc),
+                            if (l.str('badge_url') != null)
+                              SizedBox(width: 18, height: 18, child: NxImage(url: sizedImage(l.str('badge_url'), ImageSize.tiny), fit: BoxFit.contain))
+                            else
+                              Icon(LucideIcons.trophy, size: 13, color: c.acc),
                             const SizedBox(width: 7),
-                            Text(l.text('entity_name'), style: NxText.sans(size: 13, weight: FontWeight.w600, color: c.ink)),
+                            Text(l.text('name'), style: NxText.sans(size: 13, weight: FontWeight.w600, color: c.ink)),
                           ],
                         ),
                       ),
