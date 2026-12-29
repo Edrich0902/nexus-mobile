@@ -154,7 +154,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: _heroTeam(context, ev.str('home_team'), ev.str('home_badge_url'), homeForm)),
+                    Expanded(child: _heroTeam(context, ev.str('home_team'), ev.str('home_badge_url'), homeForm, ev.str('sport_slug'))),
                     Padding(
                       padding: const EdgeInsets.only(top: 12, left: 6, right: 6),
                       child: Text(
@@ -162,7 +162,7 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
                         style: ev.integer('home_score') != null ? NxText.mono(size: 32, weight: FontWeight.w800, color: c.ink) : NxText.serif(size: 28, color: c.acc),
                       ),
                     ),
-                    Expanded(child: _heroTeam(context, ev.str('away_team'), ev.str('away_badge_url'), awayForm)),
+                    Expanded(child: _heroTeam(context, ev.str('away_team'), ev.str('away_badge_url'), awayForm, ev.str('sport_slug'))),
                   ],
                 ),
             ],
@@ -451,11 +451,12 @@ class _EventDetailScreenState extends ConsumerState<EventDetailScreen> {
     );
   }
 
-  Widget _heroTeam(BuildContext context, String? name, String? badge, List<Json> form) {
+  Widget _heroTeam(BuildContext context, String? name, String? badge, List<Json> form, String? sportSlug) {
     final c = context.nx;
     final url = sizedImage(badge, ImageSize.small);
+    final q = sportSlug != null && sportSlug.isNotEmpty ? '?sport=${Uri.encodeQueryComponent(sportSlug)}' : '';
     return GestureDetector(
-      onTap: name == null ? null : () => context.push('/sports/teams/${Uri.encodeComponent(name)}'),
+      onTap: name == null ? null : () => context.push('/sports/teams/${Uri.encodeComponent(name)}$q'),
       child: Column(
         children: [
           SizedBox(

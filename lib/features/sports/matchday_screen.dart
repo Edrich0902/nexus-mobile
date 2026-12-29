@@ -467,27 +467,16 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
     final ac = _teamColor(ev.str('away_team'), home: false);
     final spot = stats.where((s) => s.text('label').toLowerCase().contains('possession')).firstOrNull ?? stats.firstOrNull;
 
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(NxRadius.xl),
-        border: Border.all(color: hc.withValues(alpha: 0.3)),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.topRight,
-          colors: [hc.withValues(alpha: 0.14), c.surface, ac.withValues(alpha: 0.12)],
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          GestureDetector(
-            onTap: id > 0 ? () => context.push('/sports/events/$id') : null,
-            child: Stack(
-              children: [
-                const Positioned.fill(child: CustomPaint(painter: _PitchWatermarkPainter())),
-                Padding(
-                  padding: const EdgeInsets.all(18),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GestureDetector(
+          onTap: id > 0 ? () => context.push('/sports/events/$id') : null,
+          child: Stack(
+            children: [
+              const Positioned.fill(child: CustomPaint(painter: _PitchWatermarkPainter())),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 12, 4, 20),
                   child: Column(
                     children: [
                       Row(
@@ -514,12 +503,12 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
                         Expanded(
                           child: Column(
                             children: [
-                              Container(
-                                width: 58,
-                                height: 58,
-                                padding: const EdgeInsets.all(9),
-                                decoration: BoxDecoration(color: c.tint2, borderRadius: BorderRadius.circular(16), border: Border.all(color: hc.withValues(alpha: 0.45))),
-                                child: ev.str('home_badge_url') != null ? NxImage(url: ev.str('home_badge_url')!, fit: BoxFit.contain) : Center(child: Text(ev.text('home_team').substring(0, math.min(3, ev.text('home_team').length)).toUpperCase(), style: NxText.sans(size: 13, weight: FontWeight.w800, color: c.ink))),
+                              SizedBox(
+                                width: 64,
+                                height: 64,
+                                child: ev.str('home_badge_url') != null
+                                    ? NxImage(url: sizedImage(ev.str('home_badge_url'), ImageSize.small), fit: BoxFit.contain)
+                                    : Center(child: Text(ev.text('home_team').substring(0, math.min(3, ev.text('home_team').length)).toUpperCase(), style: NxText.sans(size: 13, weight: FontWeight.w800, color: c.ink))),
                               ),
                               const SizedBox(height: 8),
                               Text(ev.text('home_team'), textAlign: TextAlign.center, maxLines: 2, style: NxText.serif(size: 21, color: c.ink, height: 1.15)),
@@ -536,12 +525,12 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
                         Expanded(
                           child: Column(
                             children: [
-                              Container(
-                                width: 58,
-                                height: 58,
-                                padding: const EdgeInsets.all(9),
-                                decoration: BoxDecoration(color: c.tint2, borderRadius: BorderRadius.circular(16), border: Border.all(color: ac.withValues(alpha: 0.45))),
-                                child: ev.str('away_badge_url') != null ? NxImage(url: ev.str('away_badge_url')!, fit: BoxFit.contain) : Center(child: Text(ev.text('away_team').substring(0, math.min(3, ev.text('away_team').length)).toUpperCase(), style: NxText.sans(size: 13, weight: FontWeight.w800, color: c.ink))),
+                              SizedBox(
+                                width: 64,
+                                height: 64,
+                                child: ev.str('away_badge_url') != null
+                                    ? NxImage(url: sizedImage(ev.str('away_badge_url'), ImageSize.small), fit: BoxFit.contain)
+                                    : Center(child: Text(ev.text('away_team').substring(0, math.min(3, ev.text('away_team').length)).toUpperCase(), style: NxText.sans(size: 13, weight: FontWeight.w800, color: c.ink))),
                               ),
                               const SizedBox(height: 8),
                               Text(ev.text('away_team'), textAlign: TextAlign.center, maxLines: 2, style: NxText.serif(size: 21, color: c.ink, height: 1.15)),
@@ -585,30 +574,29 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
           ),
           ),
 
-          // INTEGRATED LOWER DECK
-          Container(
-            decoration: BoxDecoration(color: c.amb.withValues(alpha: 0.45), border: Border(top: BorderSide(color: c.line))),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  child: NxPillNav<String>(
-                    items: const [
-                      ('stats', 'Stats'),
-                      ('timeline', 'Timeline'),
-                      ('lineups', 'Lineups'),
-                      ('table', 'Table'),
-                      ('info', 'Info'),
-                    ],
-                    value: _tab,
-                    onChanged: (t) => setState(() => _tab = t),
-                  ),
+          // OPEN LOWER DECK (no card border, blends over full-bleed backdrop)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Divider(color: c.line, height: 1),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.fromLTRB(0, 12, 0, 12),
+                child: NxPillNav<String>(
+                  items: const [
+                    ('stats', 'Stats'),
+                    ('timeline', 'Timeline'),
+                    ('lineups', 'Lineups'),
+                    ('table', 'Table'),
+                    ('info', 'Info'),
+                  ],
+                  value: _tab,
+                  onChanged: (t) => setState(() => _tab = t),
                 ),
-                Divider(color: c.line, height: 1),
-                Padding(
-                  padding: const EdgeInsets.all(16),
+              ),
+              Divider(color: c.line, height: 1),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
                     child: statsAsync.isLoading && statsData == null
@@ -625,11 +613,9 @@ class _MatchdayScreenState extends ConsumerState<MatchdayScreen> with WidgetsBin
                           ),
                   ),
                 ),
-              ],
-            ),
+            ],
           ),
-        ],
-      ),
+      ],
     );
   }
 
