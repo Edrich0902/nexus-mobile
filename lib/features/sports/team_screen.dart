@@ -40,10 +40,33 @@ class TeamScreen extends ConsumerStatefulWidget {
 
 class _TeamScreenState extends ConsumerState<TeamScreen> {
   String _tab = 'fixtures';
+  bool _followBusy = false;
 
   Future<void> _refresh() async {
     ref.invalidate(teamDetailProvider((widget.slug, widget.sport)));
     await ref.read(teamDetailProvider((widget.slug, widget.sport)).future);
+  }
+
+  Future<void> _toggleFollow(Json profile, Json? existing) async {
+    if (_followBusy) return;
+    setState(() => _followBusy = true);
+    try {
+      final api = ref.read(apiClientProvider);
+      if (existing != null && existing.integer('id') != null) {
+        await api.delete('/sports/favorites/${existing.integer('id')}');
+      } else {
+        await api.post('/sports/favorites', data: {
+          'kind': 'team',
+          'sport_slug': profile.text('sport_slug'),
+          'name': profile.text('name'),
+          'badge_url': profile.str('badge_url'),
+        });
+      }
+      ref.invalidate(sportsFavoritesProvider);
+      ref.invalidate(sportsFollowingFeedProvider);
+    } finally {
+      if (mounted) setState(() => _followBusy = false);
+    }
   }
 
   @override
@@ -86,6 +109,20 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
     final roster = data.list('roster');
     final news = data.list('news');
     final accent = _clubAccent(profile.text('name'), c.acc);
+    final favs = ref.watch(sportsFavoritesProvider).value ?? const <Json>[];
+    final teamKey = profile.text('name').trim().toLowerCase();
+    final sportKey = profile.text('sport_slug').trim().toLowerCase();
+    final existingFav = profile.text('kind') == 'player'
+        ? null
+        : favs.cast<Json?>().firstWhere(
+              (f) =>
+                  f != null &&
+                  f.text('kind') == 'team' &&
+                  f.text('sport_slug').trim().toLowerCase() == sportKey &&
+                  f.text('name').trim().toLowerCase() == teamKey,
+              orElse: () => null,
+            );
+    final isFollowing = existingFav != null;
 
     final tabs = <String, String>{
       if (playerStats.isNotEmpty) 'stats': 'Stats',
@@ -134,6 +171,35 @@ class _TeamScreenState extends ConsumerState<TeamScreen> {
                           maxLines: 2,
                           style: NxText.sans(size: 12, color: c.ink2, height: 1.3),
                         ),
+                        if (profile.text('kind') != 'player') ...[
+                          const SizedBox(height: 10),
+                          GestureDetector(
+                            onTap: _followBusy ? null : () => _toggleFollow(profile, existingFav),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                              decoration: BoxDecoration(
+                                color: isFollowing ? accent.withValues(alpha: 0.18) : c.surface.withValues(alpha: 0.6),
+                                borderRadius: BorderRadius.circular(NxRadius.pill),
+                                border: Border.all(color: isFollowing ? accent.withValues(alpha: 0.55) : c.lineStrong),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    isFollowing ? '★' : '☆',
+                                    style: TextStyle(fontSize: 12, color: isFollowing ? accent : c.ink2, height: 1),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    isFollowing ? 'Following' : 'Follow',
+                                    style: NxText.sans(size: 12, weight: FontWeight.w600, color: isFollowing ? accent : c.ink),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

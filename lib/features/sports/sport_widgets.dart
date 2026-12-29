@@ -1,8 +1,27 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
 import 'package:nexus_mobile/features/sports/sports.dart';
+import 'package:nexus_mobile/features/sports/sports_discovery.dart';
+
+bool _isFollowedTeam(List<Json> favs, String sport, String? team) {
+  if (team == null || team.trim().isEmpty) return false;
+  final nameKey = team.trim().toLowerCase();
+  final sportKey = sport.trim().toLowerCase();
+  return favs.any(
+    (f) =>
+        f.text('kind') == 'team' &&
+        f.text('name').trim().toLowerCase() == nameKey &&
+        (sportKey.isEmpty || f.text('sport_slug').trim().toLowerCase() == sportKey),
+  );
+}
+
+Widget _followedBadge(NexusColors c) => Padding(
+      padding: const EdgeInsets.only(left: 4, right: 2),
+      child: Text('★', style: TextStyle(fontSize: 11, color: c.acc, height: 1)),
+    );
 
 class _LiveBadge extends StatefulWidget {
   const new({required this.accent});
@@ -93,17 +112,20 @@ class TeamBadge extends StatelessWidget {
 }
 
 /// A fixture or result: when · home score away · competition (web SportsEventRow).
-class SportsEventRow extends StatelessWidget {
+class SportsEventRow extends ConsumerWidget {
   const new({required this.event, this.first = false, super.key});
 
   final Json event;
   final bool first;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.nx;
     final e = event;
     final sport = e.text('sport_slug');
+    final favs = ref.watch(sportsFavoritesProvider).value ?? const <Json>[];
+    final homeFollowed = _isFollowedTeam(favs, sport, e.str('home_team'));
+    final awayFollowed = _isFollowedTeam(favs, sport, e.str('away_team'));
     final isLive = e.flag('is_live');
     final liveClock = e.str('live_clock');
     final scored = hasScore(e);
@@ -174,6 +196,10 @@ class SportsEventRow extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
+                      if (homeFollowed) ...[
+                        Text('★', style: TextStyle(fontSize: 11, color: c.acc, height: 1)),
+                        const SizedBox(width: 4),
+                      ],
                       Flexible(
                         child: Text(
                           teamLabel(e.str('home_team'), sport),
@@ -213,6 +239,7 @@ class SportsEventRow extends StatelessWidget {
                           style: side('away'),
                         ),
                       ),
+                      if (awayFollowed) _followedBadge(c),
                     ],
                   ),
                 ),
@@ -252,15 +279,17 @@ class SportsEventRow extends StatelessWidget {
 const _formTone = {'W': NexusColors.ok, 'L': NexusColors.bad};
 
 /// A league table as hairline rows with recent form (web SportsTable).
-class SportsTable extends StatelessWidget {
+class SportsTable extends ConsumerWidget {
   const new({required this.block, super.key});
 
   final Json block;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.nx;
     final rows = tableRows(block);
+    final favs = ref.watch(sportsFavoritesProvider).value ?? const <Json>[];
+    final tableSport = block.str('sport_slug') ?? '';
     Widget n(String v, {bool strong = false}) => SizedBox(
       width: 32,
       child: Text(
@@ -381,11 +410,18 @@ class SportsTable extends StatelessWidget {
                           TeamBadge(url: r.badge, label: r.team, size: 22),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        r.team,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: NxText.sans(size: 13.5, weight: FontWeight.w500, color: c.ink),
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              r.team,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: NxText.sans(size: 13.5, weight: FontWeight.w500, color: c.ink),
+                            ),
+                          ),
+                          if (_isFollowedTeam(favs, tableSport, r.team)) _followedBadge(c),
+                        ],
                       ),
                     ),
                     SizedBox(
