@@ -72,6 +72,8 @@ class SportsRemindersService {
 
   final Ref _ref;
   bool _tzReady = false;
+  int _syncGen = 0;
+  Future<void> _syncChain = Future<void>.value();
 
   Future<void> _ensureTimezone() async {
     if (_tzReady) return;
@@ -91,17 +93,24 @@ class SportsRemindersService {
     }
   }
 
-  Future<void> sync({List<Json>? upcomingOverride}) async {
-    if (!isMobilePlatform) return;
+  Future<void> sync({List<Json>? upcomingOverride}) {
+    final gen = ++_syncGen;
+    _syncChain = _syncChain.then((_) => _runSync(gen, upcomingOverride: upcomingOverride));
+    return _syncChain;
+  }
+
+  Future<void> _runSync(int gen, {List<Json>? upcomingOverride}) async {
+    if (gen != _syncGen || !isMobilePlatform) return;
     final notifications = _ref.read(notificationsProvider);
-    if (!await notifications.ready()) return;
+    if (!await notifications.ready() || gen != _syncGen) return;
 
     final prefs = await SharedPreferences.getInstance();
+    if (gen != _syncGen) return;
     final enabled = prefs.getBool(_kEnabledKey) ?? false;
     final leadMinutes = prefs.getInt(_kLeadMinutesKey) ?? 15;
 
     await _cancelAll(notifications);
-    if (!enabled) return;
+    if (!enabled || gen != _syncGen) return;
 
     List<Json> upcoming;
     if (upcomingOverride != null) {
@@ -114,12 +123,14 @@ class SportsRemindersService {
         return;
       }
     }
+    if (gen != _syncGen) return;
 
     await _ensureTimezone();
+    if (gen != _syncGen) return;
     final now = DateTime.now().toUtc();
     var idx = 0;
     for (final e in upcoming) {
-      if (idx >= _maxScheduled) break;
+      if (gen != _syncGen || idx >= _maxScheduled) break;
       final startsAt = e.date('starts_at')?.toUtc();
       if (startsAt == null) continue;
       final fireAt = startsAt.subtract(Duration(minutes: leadMinutes));
