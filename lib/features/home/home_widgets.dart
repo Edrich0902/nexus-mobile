@@ -16,7 +16,6 @@ import 'package:nexus_mobile/features/listening/player.dart';
 const homeWidgetKinds = [
   ('NexusListening', 'ListeningWidget'),
   ('NexusNextRace', 'NextRaceWidget'),
-  ('NexusNextMatch', 'NextMatchWidget'),
   ('NexusTonight', 'TonightWidget'),
   ('NexusQuickLog', 'QuickLogWidget'),
 ];
@@ -31,11 +30,6 @@ const homeWidgetKeys = [
   'race_sub',
   'race_when',
   'race_route',
-  'match_label',
-  'match_title',
-  'match_sub',
-  'match_when',
-  'match_route',
   'tonight_title',
   'tonight_sub',
   'tonight_route',
@@ -148,37 +142,6 @@ class HomeWidgetSync {
     );
     if (next.entries.every((e) => _written[e.key] == e.value)) return;
     await _write(next);
-  }
-
-  /// Updates the Next Match widget from the user's Following feed.
-  Future<void> syncNextMatch(Json? event, {bool isLive = false}) async {
-    if (!isMobilePlatform) return;
-    if (event == null) {
-      await _write({
-        'match_label': 'Following',
-        'match_title': 'No upcoming matches',
-        'match_sub': '',
-        'match_when': '',
-        'match_route': '/sports/football',
-      });
-      return;
-    }
-    final home = event.str('home_team');
-    final away = event.str('away_team');
-    final title = (home != null && away != null) ? '$home vs $away' : event.text('name', 'Match');
-    final id = event.integer('id');
-    final hs = event['home_score'];
-    final as = event['away_score'];
-    final score = (hs != null && as != null) ? '$hs–$as' : '';
-    await _write({
-      'match_label': isLive ? 'Live now' : 'Next match',
-      'match_title': title,
-      'match_sub': event.text('league_name'),
-      'match_when': isLive && score.isNotEmpty
-          ? _joined([score, event.str('live_clock')])
-          : _when(event.date('starts_at')),
-      'match_route': id != null ? '/sports/events/$id' : '/sports/football',
-    });
   }
 
   /// Wipes personal data from the widgets (sign-out).

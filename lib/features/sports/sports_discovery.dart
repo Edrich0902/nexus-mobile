@@ -8,7 +8,6 @@ import 'package:nexus_mobile/core/api/api_client.dart';
 import 'package:nexus_mobile/core/api/json.dart';
 import 'package:nexus_mobile/core/native/open_external.dart';
 import 'package:nexus_mobile/design/widgets/widgets.dart';
-import 'package:nexus_mobile/features/home/home_widgets.dart';
 import 'package:nexus_mobile/features/sports/sport_widgets.dart';
 import 'package:nexus_mobile/features/sports/sports.dart';
 import 'package:nexus_mobile/features/sports/sports_reminders.dart';
@@ -295,9 +294,7 @@ final sportsFollowingFeedProvider = FutureProvider.autoDispose<({List<Json> upco
   final recent = data.list('recent');
   final news = data.list('news');
 
-  // Keep Next Match home-screen widget & local kickoff reminders synced.
-  final top = live.isNotEmpty ? live.first : (upcoming.isNotEmpty ? upcoming.first : null);
-  unawaited(ref.read(homeWidgetSyncProvider).syncNextMatch(top, isLive: live.isNotEmpty));
+  // Keep local kickoff reminders synced with followed fixtures.
   unawaited(ref.read(sportsRemindersProvider).sync(upcomingOverride: upcoming));
 
   return (
